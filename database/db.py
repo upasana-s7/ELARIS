@@ -134,6 +134,17 @@ def update_opportunity_tracking(opportunity_id: int, *, status: str,
         )
 
 
+
+def delete_opportunity(opportunity_id: int) -> bool:
+    """Remove an opportunity from the user's shortlist and tracker."""
+    with get_connection() as connection:
+        cursor = connection.execute(
+            "DELETE FROM opportunities WHERE id = ?",
+            (int(opportunity_id),),
+        )
+        return cursor.rowcount > 0
+
+
 def get_profile() -> dict:
     with get_connection() as connection:
         row = connection.execute("SELECT data FROM user_profile WHERE id = 1").fetchone()
