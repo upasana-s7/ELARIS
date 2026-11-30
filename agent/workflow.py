@@ -7,7 +7,7 @@ from tools.web_search import search_opportunities
 
 
 def run_research(user_request: str) -> dict:
-    """Plan, collect, normalize, deduplicate, and evaluate research results.
+    """Plan, search, inspect pages, normalize, deduplicate, and evaluate.
 
     Approval and saving are deliberately left to the user interface.
     """
@@ -17,10 +17,21 @@ def run_research(user_request: str) -> dict:
         "Research request received",
         "Research plan created",
     ]
+    searched_queries = 0
 
     for query in plan["search_queries"]:
-        activity.append(f"Searching for: {query}")
-        raw_opportunities.extend(search_opportunities(query))
+        activity.append(f"Searching Olostep for: {query}")
+        found = search_opportunities(query)
+        searched_queries += 1
+        scraped = sum(
+            1 for item in found
+            if item.get("source_evidence")
+            and "Page content retrieved" in item.get("verification_status", "")
+        )
+        activity.append(
+            f"Olostep returned {len(found)} links; extracted page content for {scraped}"
+        )
+        raw_opportunities.extend(found)
 
     unique = {}
     rejected_records = 0
@@ -37,6 +48,7 @@ def run_research(user_request: str) -> dict:
 
     evaluated = evaluate_opportunities(user_request, list(unique.values()))
     activity.append(f"Evaluated {len(evaluated)} opportunities")
+    activity.append("Waiting for your approval before anything is saved")
 
     return {
         "plan": plan,
