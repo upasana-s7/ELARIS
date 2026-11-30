@@ -23,7 +23,7 @@ st.set_page_config(
     page_title="ELARIS | Career Opportunity Workspace",
     page_icon="✦",
     layout="wide",
-    initial_sidebar_state="expanded",
+    initial_sidebar_state="collapsed",
 )
 initialize_database()
 
@@ -91,6 +91,26 @@ st.markdown(
     [data-testid="stTabs"] button[aria-selected="true"] { color:var(--blue); }
     [data-testid="stProgress"]>div>div { background:var(--blue); }
     hr { border-color:var(--line); }
+    .topbar-brand { display:flex;align-items:center;gap:12px;padding:8px 0 17px; }
+    .topbar-brand .brand-symbol { width:44px;height:44px;flex:0 0 44px;border-radius:14px; }
+    .topbar-brand .brand-word { font-size:22px; }
+    .topbar-brand .brand-caption { font-size:9px; }
+    .topbar-divider { width:1px;height:34px;background:var(--line);margin:0 8px 0 14px; }
+    .topbar-promise { color:#7c8798;font-size:.83rem;letter-spacing:.01em; }
+    .workspace-rule { height:1px;background:var(--line);margin:0 0 1.7rem; }
+    div[role="radiogroup"] { gap:.35rem!important;flex-wrap:wrap!important; }
+    div[role="radiogroup"] label { border:1px solid transparent;border-radius:10px;padding:8px 13px!important;background:transparent;transition:all .16s ease; }
+    div[role="radiogroup"] label:hover { background:#fff;border-color:var(--line); }
+    div[role="radiogroup"] label:has(input:checked) { background:var(--blue-soft);border-color:#dbe3ff;color:var(--blue)!important;font-weight:700; }
+    div[role="radiogroup"] label p { font-size:.88rem!important;font-weight:600!important;white-space:nowrap; }
+    [data-testid="stSidebar"] { background:#fff;border-right:1px solid var(--line); }
+    [data-testid="stSidebar"] .brand-row { padding-bottom:14px; }
+    @media (max-width: 760px) {
+      .topbar-promise,.topbar-divider { display:none; }
+      .block-container { padding-left:1rem;padding-right:1rem; }
+      div[role="radiogroup"] label { padding:6px 9px!important; }
+      div[role="radiogroup"] label p { font-size:.78rem!important; }
+    }
     .brand-row { display:flex; align-items:center; gap:11px; padding:5px 2px 20px; }
     .brand-symbol { width:42px;height:42px;flex:0 0 42px;display:flex;align-items:center;justify-content:center;border-radius:13px;background:#315ee8;color:white;font-size:23px;font-weight:800;line-height:1; }
     .brand-word { font-family:'Manrope',sans-serif;font-size:21px;line-height:1.05;font-weight:800;letter-spacing:.13em;color:#17243a; }
@@ -204,28 +224,52 @@ def render_opportunity(item, key, show_save=False):
                     st.error(f"Could not save this opportunity: {exc}")
 
 
-# ---------- Sidebar navigation ----------
+# ---------- Global workspace navigation ----------
 profile = current_profile()
+st.markdown(
+    """
+    <div class="topbar-brand">
+      <div class="brand-symbol">✳</div>
+      <div>
+        <div class="brand-word">ELARIS</div>
+        <div class="brand-caption">YOUR CAREER, IN MOTION</div>
+      </div>
+      <div class="topbar-divider"></div>
+      <div class="topbar-promise">Discover opportunities · Prepare with purpose · Move forward</div>
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
+if "nav_target" in st.session_state:
+    st.session_state["main_nav"] = st.session_state.pop("nav_target")
+page = st.radio(
+    "Workspace navigation",
+    NAV,
+    horizontal=True,
+    label_visibility="collapsed",
+    key="main_nav",
+)
+st.markdown(
+    '<div class="workspace-rule"></div>',
+    unsafe_allow_html=True,
+)
+
+# Keep diagnostics available without letting setup controls dominate the product.
 with st.sidebar:
     st.markdown(
-        '<div class="brand-row"><div class="brand-symbol">✳</div><div><div class="brand-word">ELARIS</div><div class="brand-caption">Career opportunity workspace</div></div></div>',
+        '<div class="brand-row"><div class="brand-symbol">✳</div><div><div class="brand-word">ELARIS</div><div class="brand-caption">Workspace settings</div></div></div>',
         unsafe_allow_html=True,
     )
-    st.markdown('<div class="kicker">Your workspace</div>', unsafe_allow_html=True)
-    if "nav_target" in st.session_state:
-        st.session_state["main_nav"] = st.session_state.pop("nav_target")
-    page = st.radio("Navigate", NAV, label_visibility="collapsed", key="main_nav")
-    st.markdown("---")
-    st.markdown('<div class="kicker">Your focus</div>', unsafe_allow_html=True)
-    st.write(f"**{profile.get('target_role', 'Choose a goal')}**")
+    st.markdown("**Your focus**")
+    st.write(profile.get("target_role", "Choose a goal"))
     st.caption(profile.get("education", "Add your profile") + " · " + profile.get("location", ""))
     st.markdown("---")
-    st.markdown('<div class="small-note">Discover opportunities. Build readiness. Track your next step. ELARIS never applies or sends messages on your behalf.</div>', unsafe_allow_html=True)
-    with st.expander("API setup (we can test this later)"):
+    st.caption("ELARIS keeps you in control. It never applies or contacts employers for you.")
+    with st.expander("API setup & diagnostics"):
         missing = missing_api_keys()
         if missing:
             st.warning("Missing configuration: " + ", ".join(missing))
-        st.caption("Connection checks are intentionally kept out of the main workflow. No API test runs automatically.")
+        st.caption("Manual checks only. No API test runs automatically.")
         if st.button("Test Gemini connection", use_container_width=True, disabled="GEMINI_API_KEY" in missing):
             try:
                 st.success(check_gemini_connection())
