@@ -1,24 +1,146 @@
-"""Olostep web research adapter.
+"""Olostep search and page-extraction adapter for ELARIS."""
 
-The provider request/response mapping will be implemented against the
-current Olostep API documentation before live searches are enabled.
-"""
+from urllib.parse import urlparse
+
+import requests
 
 from config import OLOSTEP_API_KEY
+
+SEARCH_URL = "https://api.olostep.com/v1/searches"
+SCRAPE_URL = "https://api.olostep.com/v1/scrapes"
+SEARCH_TIMEOUT = 30
+SCRAPE_TIMEOUT = 45
+MAX_RESULTS_PER_QUERY = 5
+MAX_SCRAPES_PER_QUERY = 3
+MAX_EVIDENCE_CHARS = 10000
 
 
 class WebSearchError(RuntimeError):
     """Raised when web research cannot be completed safely."""
 
 
-def search_opportunities(query: str) -> list[dict]:
-    """Search the web for opportunities and return normalized source records."""
+def _headers() -> dict:
     if not OLOSTEP_API_KEY:
         raise WebSearchError("OLOSTEP_API_KEY is not configured.")
+    return {
+        "Authorization": f"Bearer {OLOSTEP_API_KEY}",
+        "Content-Type": "application/json",
+    }
 
-    # Intentionally fail closed until the API adapter is configured.
-    # Do not substitute invented opportunities or fabricated source URLs.
-    raise WebSearchError(
-        "The Olostep adapter is not configured yet. "
-        "Live research will be enabled after API response handling is added."
-    )
+
+def _valid_http_url(value: str) -> bool:
+    if not isinstance(value, str):
+        return False
+    parsed = urlparse(value.strip())
+    return parsed.scheme in ("http", "https") and bool(parsed.netloc)
+
+
+def _request_error(response: requests.Response, action: str) -> WebSearchError:
+    status = response.status_code
+    if status in (401, 403):
+        message = "Olostep rejected the API key. Check OLOSTEP_API_KEY."
+    elif status == 429:
+        message = "Olostep rate limit or credit limit reached. Check your Olostep dashboard."
+    elif status >= 500:
+        message = "Olostep is temporarily unavailable. Please try again shortly."
+    else:
+        message = f"Olostep {action} failed (HTTP {status})."
+    return WebSearchError(message)
+
+
+def _search(query: str) -> list[dict]:
+    try:
+        response = requests.post(
+            SEARCH_URL,
+            headers=_headers(),
+            json={"query": query},
+            timeout=SEARCH_TIMEOUT,
+        )
+    except requests.Timeout as exc:
+        raise WebSearchError("Olostep search timed out. Please try again.") from exc
+    except requests.RequestException as exc:
+        raise WebSearchError("Could not connect to Olostep search.") from exc
+
+    if not response.ok:
+        raise _request_error(response, "search")
+
+    try:
+        payload = response.json()
+        links = payload.get("result", {}).get("links", [])
+    except (ValueError, AttributeError) as exc:
+        raise WebSearchError("Olostep returned an unreadable search response.") from exc
+
+    if not isinstance(links, list):
+        raise WebSearchError("Olostep search response did not contain a links list.")
+
+    results = []
+    seen_urls = set()
+    for link in links:
+        if not isinstance(link, dict):
+            continue
+        url = (link.get("url") or "").strip()
+        if not _valid_http_url(url) or url in seen_urls:
+            continue
+        seen_urls.add(url)
+        results.append({
+            "source_url": url,
+            "title": (link.get("title") or "Unknown").strip(),
+            "organization": "Unknown",
+            "source_evidence": (link.get("description") or "")[:2000],
+            "verification_status": "Search result only; source page not yet inspected",
+            "unknowns": ["Eligibility, deadline, and current availability need source verification"],
+        })
+        if len(results) >= MAX_RESULTS_PER_QUERY:
+            break
+    return results
+
+
+def _scrape(url: str) -> tuple[str, str]:
+    """Return (page content, extraction status) without failing the whole search."""
+    try:
+        response = requests.post(
+            SCRAPE_URL,
+            headers=_headers(),
+            json={"url_to_scrape": url, "formats": ["markdown"]},
+            timeout=SCRAPE_TIMEOUT,
+        )
+    except requests.RequestException:
+        return "", "Page extraction failed; verify the original source manually"
+
+    if not response.ok:
+        if response.status_code in (401, 403, 429):
+            raise _request_error(response, "page extraction")
+        return "", f"Page extraction unavailable (HTTP {response.status_code}); verify manually"
+
+    try:
+        payload = response.json()
+        result = payload.get("result", {})
+        content = result.get("markdown_content") or result.get("text_content") or ""
+        metadata = result.get("page_metadata") or {}
+        status_code = metadata.get("status_code")
+    except (ValueError, AttributeError):
+        return "", "Olostep returned an unreadable page extraction; verify manually"
+
+    content = content.strip() if isinstance(content, str) else ""
+    if not content:
+        return "", "Page was reached but no readable text was extracted; verify manually"
+    if status_code and int(status_code) >= 400:
+        return content[:MAX_EVIDENCE_CHARS], f"Source page returned HTTP {status_code}; verify manually"
+    return content[:MAX_EVIDENCE_CHARS], "Page content retrieved; claims still require review"
+
+
+def search_opportunities(query: str) -> list[dict]:
+    """Search Olostep, inspect a small shortlist, and return source-grounded records."""
+    if not isinstance(query, str) or not query.strip():
+        return []
+    records = _search(query.strip())
+
+    for record in records[:MAX_SCRAPES_PER_QUERY]:
+        evidence, status = _scrape(record["source_url"])
+        if evidence:
+            record["source_evidence"] = evidence
+        record["verification_status"] = status
+        if not evidence:
+            record["unknowns"].append("Full source-page content could not be extracted")
+
+    return records
