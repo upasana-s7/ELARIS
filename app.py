@@ -284,6 +284,8 @@ active_journey = {
     "Saved opportunities": "Shortlist",
     "Application tracker": "Track",
 }.get(page)
+if page == "Opportunity details":
+    active_journey = "Discover"
 journey_html = '<div class="journey-strip">' + "".join(
     f'<span class="journey-step {"active" if label == active_journey else ""}">{index:02d} · {label}</span>'
     for index, (label, _) in enumerate(journey, start=1)
