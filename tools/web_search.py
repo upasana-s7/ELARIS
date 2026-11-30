@@ -39,8 +39,8 @@ def _request_error(response: requests.Response, action: str) -> WebSearchError:
     status = response.status_code
     if status in (401, 403):
         message = "Olostep rejected the API key. Check OLOSTEP_API_KEY."
-    elif status == 429:
-        message = "Olostep rate limit or credit limit reached. Check your Olostep dashboard."
+    elif status in (402, 429):
+        message = "Olostep credit limit or rate limit reached. Check your Olostep dashboard."
     elif status >= 500:
         message = "Olostep is temporarily unavailable. Please try again shortly."
     else:
@@ -127,6 +127,12 @@ def _scrape(url: str) -> tuple[str, str]:
     if status_code and int(status_code) >= 400:
         return content[:MAX_EVIDENCE_CHARS], f"Source page returned HTTP {status_code}; verify manually"
     return content[:MAX_EVIDENCE_CHARS], "Page content retrieved; claims still require review"
+
+
+def check_olostep_connection() -> str:
+    """Verify the Olostep key with one inexpensive search request (5 credits)."""
+    results = _search("ELARIS API connection test: official Python documentation")
+    return f"Connected successfully. Olostep returned {len(results)} search results."
 
 
 def search_opportunities(query: str) -> list[dict]:
