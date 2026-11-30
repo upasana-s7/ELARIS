@@ -571,9 +571,31 @@ elif page == "Opportunity details":
                 except Exception as exc:
                     st.error(f"Could not save this opportunity: {exc}")
         with detail_b:
-            if st.button("Go to application tracker →", use_container_width=True):
-                st.session_state["nav_target"] = "Application tracker"
-                st.rerun()
+            if item.get("id"):
+                if st.button("Open in application tracker →", use_container_width=True):
+                    st.session_state["nav_target"] = "Application tracker"
+                    st.rerun()
+            elif st.button("Save & add to tracker →", use_container_width=True):
+                try:
+                    save_opportunity(item)
+                    saved_match = next(
+                        (saved for saved in get_saved_opportunities()
+                         if saved.get("source_url") == item.get("source_url")),
+                        None,
+                    )
+                    if saved_match:
+                        update_opportunity_tracking(
+                            saved_match["id"], status="Interested",
+                            application_date=saved_match.get("application_date") or "",
+                            interview_date=saved_match.get("interview_date") or "",
+                            next_action=saved_match.get("next_action") or "",
+                            notes=saved_match.get("notes") or "",
+                            resume_version=saved_match.get("resume_version") or "",
+                        )
+                    st.session_state["nav_target"] = "Application tracker"
+                    st.rerun()
+                except Exception as exc:
+                    st.error(f"Could not add this opportunity to your tracker: {exc}")
 
 # ---------- Saved opportunities ----------
 elif page == "Saved opportunities":
