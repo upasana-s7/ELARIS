@@ -21,11 +21,13 @@ Hackathons, general competitions, general scholarships and senior-level hiring a
 
 ## Product experience
 
-- **Personal profile:** education stage, field, experience, interests, location, work preferences and career direction.
+- **Guided profile setup:** education stage, field, experience, interests, location, work preferences and career direction, reused across the workspace.
+- **Workspace dashboard:** profile completion, live counts from saved records and a contextual next-step action.
+- **Opportunity detail view:** a dedicated review page for eligibility, skills, compensation, deadline, fit guidance, source evidence and unknown details.
 - **Opportunity discovery:** natural-language research brief with category, location, experience, work-mode and compensation preferences.
 - **Evidence-led results:** source links, eligibility, skills, deadlines, fit explanation, verification status and unknown details.
-- **Saved opportunities:** explicitly approve and save opportunities to a personal shortlist.
-- **Application tracker:** manually track statuses from Saved and Preparing through Applied, Assessment, Interview and final outcomes; record dates, notes, resume version and next action.
+- **Saved opportunities:** explicitly approve and save opportunities to a personal shortlist, open full details, filter by status and remove items when no longer relevant.
+- **Application tracker:** manually track statuses from Saved and Preparing through Applied, Assessment, Interview and final outcomes; record validated dates, notes, resume version and next action. A selected opportunity can move into the tracker from its detail page.
 - **Career Companion:** self-assess skills for a target role, identify development areas and get a practical next-step sequence.
 - **Human control:** ELARIS does not submit applications or contact organisations on the user's behalf.
 
@@ -118,12 +120,14 @@ Never commit your real .env file or expose API keys in source code, screenshots,
 - [x] Gemini planning and fit-evaluation modules
 - [x] Olostep search and page-extraction adapter
 - [x] Opportunity schema and source-evidence handling
-- [x] Streamlit career workspace and navigation
-- [x] Profile persistence
-- [x] Saved opportunities and application-stage tracking
+- [x] Streamlit career workspace and journey-based navigation
+- [x] Guided profile setup and persistence
+- [x] Contextual dashboard next steps
+- [x] Dedicated opportunity detail view
+- [x] Saved opportunities, removal and application-stage tracking
 - [x] Career Companion self-assessment and development guidance
 - [x] Backward-compatible SQLite migration
-- [ ] Validate the redesigned interface in the local running app
+- [ ] Validate navigation, onboarding, detail, shortlist and tracker flows in the local running app
 - [ ] Run live API and end-to-end research tests
 - [ ] Add automated workflow tests for application tracking and profile flows
 - [ ] Prepare a recorded end-to-end demo
