@@ -212,7 +212,9 @@ with st.sidebar:
         unsafe_allow_html=True,
     )
     st.markdown('<div class="kicker">Your workspace</div>', unsafe_allow_html=True)
-    page = st.radio("Navigate", NAV, label_visibility="collapsed")
+    if "nav_target" in st.session_state:
+        st.session_state["main_nav"] = st.session_state.pop("nav_target")
+    page = st.radio("Navigate", NAV, label_visibility="collapsed", key="main_nav")
     st.markdown("---")
     st.markdown('<div class="kicker">Your focus</div>', unsafe_allow_html=True)
     st.write(f"**{profile.get('target_role', 'Choose a goal')}**")
