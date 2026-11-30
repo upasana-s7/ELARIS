@@ -7,7 +7,9 @@ load_dotenv()
 
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
 OLOSTEP_API_KEY = os.getenv("OLOSTEP_API_KEY", "").strip()
-GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
+# Gemini 2.5 Flash is unavailable to some newly created API projects.
+# Use the current Gemini 3.8 Flash model by default; allow an override via .env.
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.8-flash").strip()
 DATABASE_PATH = os.getenv("DATABASE_PATH", "elaris.db")
 
 
