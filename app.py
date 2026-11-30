@@ -3,6 +3,8 @@
 import streamlit as st
 
 from config import missing_api_keys
+from agent.gemini_client import check_gemini_connection
+from tools.web_search import check_olostep_connection
 from database.db import initialize_database, get_saved_opportunities, save_opportunity
 from agent.workflow import run_research
 from utils.helpers import display_value
@@ -23,6 +25,17 @@ with st.sidebar:
     missing = missing_api_keys()
     if missing:
         st.warning("Setup required: " + ", ".join(missing))
+    st.caption("Run a one-time live check before starting research. Olostep's check uses one search request (5 credits).")
+    if st.button("Test API connections", disabled=bool(missing)):
+        with st.spinner("Checking Gemini and Olostep..."):
+            try:
+                st.success("Gemini: " + check_gemini_connection())
+            except Exception as exc:
+                st.error("Gemini: " + str(exc))
+            try:
+                st.success("Olostep: " + check_olostep_connection())
+            except Exception as exc:
+                st.error("Olostep: " + str(exc))
 
 request = st.text_area(
     "What opportunity are you looking for?",
