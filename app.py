@@ -374,6 +374,33 @@ if page == "Overview":
             st.session_state["nav_target"] = "My profile"
             st.rerun()
 
+    if not stored_profile:
+        next_title = "Your next step: complete your profile"
+        next_copy = "Add your education, interests and career direction before starting a personalised search."
+        next_page = "My profile"
+        next_key = "next_profile"
+    elif not saved_items:
+        next_title = "Your next step: discover opportunities"
+        next_copy = "Start with internships, fresher roles, student programmes or credible training opportunities."
+        next_page = "Discover"
+        next_key = "next_discover"
+    elif any(x.get("status") in ["Applied", "Assessment", "Interview"] for x in saved_items):
+        next_title = "Your next step: review your applications"
+        next_copy = "Check upcoming interview dates and update the next action for each active application."
+        next_page = "Application tracker"
+        next_key = "next_tracker"
+    else:
+        next_title = "Your next step: review your shortlist"
+        next_copy = "Compare saved opportunities, confirm eligibility and decide which one to prepare for."
+        next_page = "Saved opportunities"
+        next_key = "next_shortlist"
+    with st.container(border=True):
+        st.markdown(f"**{next_title}**")
+        st.write(next_copy)
+        if st.button("Continue →", key=next_key, type="primary"):
+            st.session_state["nav_target"] = next_page
+            st.rerun()
+
     st.markdown("### Your career workspace")
     st.markdown('<div class="section-intro">Everything is connected: explore opportunities, understand your readiness, and manage your applications without losing track.</div>', unsafe_allow_html=True)
     a, b, c = st.columns(3)
