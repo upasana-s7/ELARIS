@@ -1,314 +1,527 @@
-"""ELARIS — opportunity research and preparation agent."""
+"""ELARIS — discover opportunities, prepare with purpose, and track progress."""
+
+from datetime import date
+from html import escape
 
 import streamlit as st
 
 from config import missing_api_keys
 from agent.gemini_client import check_gemini_connection
 from tools.web_search import check_olostep_connection
-from database.db import initialize_database, get_saved_opportunities, save_opportunity
+from database.db import (
+    initialize_database,
+    get_saved_opportunities,
+    save_opportunity,
+    get_profile,
+    save_profile,
+    update_opportunity_tracking,
+)
 from agent.workflow import run_research
-from utils.helpers import display_value
 
 
 st.set_page_config(
-    page_title="ELARIS | Opportunity Intelligence",
+    page_title="ELARIS | Career Opportunity Workspace",
     page_icon="✦",
     layout="wide",
     initial_sidebar_state="expanded",
 )
 initialize_database()
 
-# ---------- Visual system ----------
+# ---------- Product language and design ----------
+NAV = [
+    "Overview",
+    "Discover",
+    "Saved opportunities",
+    "Application tracker",
+    "Career companion",
+    "My profile",
+]
+CATEGORIES = [
+    "Internships",
+    "Entry-level jobs",
+    "Student programmes",
+    "Training & development",
+]
+STATUSES = [
+    "Saved", "Interested", "Preparing", "Ready to apply", "Applied",
+    "Assessment", "Interview", "Selected", "Rejected", "Withdrawn", "Expired",
+]
+ROLE_SKILLS = {
+    "Data Analyst": ["Excel", "SQL", "Python", "Power BI / Tableau", "Statistics", "Data storytelling"],
+    "Software Developer": ["Programming fundamentals", "Data structures", "Git / GitHub", "SQL / databases", "APIs", "Testing"],
+    "AI / ML Intern": ["Python", "Maths & statistics", "SQL / data handling", "Machine learning", "Model evaluation", "Git / GitHub"],
+    "Business Analyst": ["Advanced Excel", "SQL", "Business communication", "Data visualisation", "Problem solving", "Requirements analysis"],
+    "UI / UX Designer": ["Figma", "User research", "Wireframing", "Prototyping", "Visual design", "Usability testing"],
+    "Digital Marketing": ["Content strategy", "SEO", "Social media", "Analytics", "Copywriting", "Campaign measurement"],
+    "Not sure yet": ["Communication", "Problem solving", "Digital literacy", "Excel", "Project experience"],
+}
+LEVELS = ["Not started", "Beginner", "Developing", "Comfortable", "Confident"]
+
 st.markdown(
     """
     <style>
-    @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap');
-
+    @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap');
     :root {
-        --bg: #080d18;
-        --panel: #101827;
-        --panel-2: #141f31;
-        --line: rgba(148, 163, 184, .15);
-        --muted: #91a0b6;
-        --text: #edf3fb;
-        --teal: #62e2cf;
-        --blue: #8aaeff;
+      --ink:#17243a; --muted:#718096; --paper:#f7f7f3; --white:#ffffff;
+      --line:#e6e9ee; --blue:#315ee8; --blue-soft:#edf1ff; --mint:#dff4ed;
     }
-    html, body, [class*="css"] { font-family: 'DM Sans', sans-serif; }
-    .stApp { background: radial-gradient(ellipse at 12% 0%, #14243a 0%, #080d18 42%); color: var(--text); }
-    [data-testid="stHeader"] { background: rgba(8,13,24,.82); }
-    [data-testid="stSidebar"] { background: #0b1321; border-right: 1px solid var(--line); }
-    [data-testid="stSidebar"] > div { padding-top: 1.5rem; }
-    .block-container { max-width: 1380px; padding-top: 2.1rem; padding-bottom: 4rem; }
-    h1, h2, h3 { font-family: 'Space Grotesk', sans-serif !important; letter-spacing: -.035em; color: var(--text); }
-    h1 { font-size: 2.8rem !important; font-weight: 700 !important; }
-    h2 { font-size: 1.55rem !important; }
-    h3 { font-size: 1.12rem !important; }
-    p, label, li { color: #c7d2e2; }
-    [data-testid="stMetric"] { background: linear-gradient(145deg, #152237, #101827); border: 1px solid var(--line); padding: 15px 18px; border-radius: 15px; }
-    [data-testid="stMetricLabel"] { color: var(--muted) !important; }
-    [data-testid="stMetricValue"] { color: var(--text) !important; font-family: 'Space Grotesk', sans-serif; }
-    [data-testid="stTextArea"] textarea, [data-testid="stTextInput"] input, [data-testid="stSelectbox"] > div > div {
-        background: #111d2e !important; color: var(--text) !important; border: 1px solid #2b3b52 !important; border-radius: 12px !important;
+    html, body, [class*="css"] { font-family:'DM Sans',sans-serif; }
+    .stApp { background:var(--paper); color:var(--ink); }
+    [data-testid="stHeader"] { background:rgba(247,247,243,.92); }
+    [data-testid="stSidebar"] { background:#fff; border-right:1px solid var(--line); }
+    [data-testid="stSidebar"] > div { padding-top:1.1rem; }
+    .block-container { max-width:1440px; padding-top:1.7rem; padding-bottom:4rem; }
+    h1,h2,h3 { font-family:'Manrope',sans-serif!important; color:var(--ink)!important; letter-spacing:-.045em!important; }
+    h1 { font-size:2.65rem!important; font-weight:800!important; line-height:1.08!important; }
+    h2 { font-size:1.65rem!important; font-weight:750!important; }
+    h3 { font-size:1.12rem!important; font-weight:700!important; }
+    p, label, li { color:#46546a; }
+    [data-testid="stMetric"] { background:#fff; border:1px solid var(--line); border-radius:16px; padding:15px 17px; box-shadow:0 3px 14px rgba(28,43,68,.035); }
+    [data-testid="stMetricLabel"] { color:var(--muted)!important; }
+    [data-testid="stMetricValue"] { color:var(--ink)!important; font-family:'Manrope',sans-serif; }
+    [data-testid="stTextInput"] input,[data-testid="stTextArea"] textarea,[data-testid="stSelectbox"]>div>div,[data-testid="stMultiSelect"]>div>div {
+      background:#fff!important; border:1px solid #dce2eb!important; border-radius:11px!important; color:var(--ink)!important;
     }
-    [data-testid="stTextArea"] textarea:focus, [data-testid="stTextInput"] input:focus { border-color: var(--teal) !important; box-shadow: 0 0 0 1px var(--teal) !important; }
-    .stButton > button, .stLinkButton > a {
-        border-radius: 10px; border: 1px solid #33465e; background: #17253a; color: #eaf2ff;
-        font-weight: 600; transition: all .18s ease;
-    }
-    .stButton > button:hover, .stLinkButton > a:hover { border-color: var(--teal); color: var(--teal); }
-    .stButton > button[kind="primary"] { background: linear-gradient(100deg, #3ccbb8, #63dfca); color: #07151a; border: 0; font-weight: 700; }
-    .stButton > button[kind="primary"]:hover { filter: brightness(1.08); color: #07151a; }
-    [data-testid="stExpander"] { background: #101a2a; border: 1px solid var(--line); border-radius: 12px; }
-    [data-testid="stVerticalBlockBorderWrapper"] { background: rgba(17, 27, 43, .82); border-color: var(--line) !important; border-radius: 16px !important; }
-    [data-testid="stTabs"] button { color: #9eacc0; }
-    [data-testid="stTabs"] button[aria-selected="true"] { color: var(--teal); }
-    hr { border-color: var(--line); }
-    .brand-lockup { display:flex; align-items:center; gap:12px; margin-bottom: 1.2rem; }
-    .brand-mark { width:42px; height:42px; display:grid; place-items:center; border-radius:13px; color:#06191a; font-size:23px; font-weight:700; background:linear-gradient(145deg,#75f0d9,#46bcae); box-shadow:0 8px 30px rgba(69,210,190,.18); }
-    .brand-name { font-family:'Space Grotesk',sans-serif; font-size:21px; font-weight:700; letter-spacing:.12em; color:#f0f6ff; }
-    .brand-sub { color:#8292aa; font-size:10px; letter-spacing:.19em; text-transform:uppercase; margin-top:1px; }
-    .eyebrow { color:var(--teal); font-size:.72rem; font-weight:700; letter-spacing:.18em; text-transform:uppercase; }
-    .hero-title { font-family:'Space Grotesk',sans-serif; font-size:2.55rem; line-height:1.12; letter-spacing:-.05em; font-weight:700; color:#f2f7ff; margin:.35rem 0 .7rem; }
-    .hero-copy { color:#9eacc0; font-size:1.02rem; max-width:680px; line-height:1.7; }
-    .hero-panel { padding:1.65rem 1.8rem; border:1px solid rgba(98,226,207,.18); border-radius:20px; background:linear-gradient(120deg,rgba(24,48,66,.88),rgba(15,25,41,.92)); margin-bottom:1.3rem; }
-    .pill { display:inline-block; padding:5px 10px; border-radius:999px; border:1px solid rgba(98,226,207,.25); color:#8be9d9; background:rgba(98,226,207,.08); font-size:.72rem; font-weight:600; }
-    .section-kicker { color:#8292aa; font-size:.72rem; letter-spacing:.14em; text-transform:uppercase; font-weight:700; }
-    .muted { color:#91a0b6; }
-    .op-title { font-family:'Space Grotesk',sans-serif; font-size:1.18rem; font-weight:600; color:#f0f6ff; margin-bottom:2px; }
-    .score { color:var(--teal); font-family:'Space Grotesk',sans-serif; font-size:1.55rem; font-weight:700; }
-    .tiny-label { color:#8292aa; font-size:.68rem; text-transform:uppercase; letter-spacing:.12em; }
-    .side-note { color:#8494aa; font-size:.78rem; line-height:1.5; }
+    .stButton>button,.stLinkButton>a { border-radius:11px; border:1px solid #d9dfeb; background:#fff; color:#263650; font-weight:650; min-height:2.55rem; transition:all .18s ease; }
+    .stButton>button:hover,.stLinkButton>a:hover { border-color:var(--blue); color:var(--blue); }
+    .stButton>button[kind="primary"] { background:var(--blue); border-color:var(--blue); color:#fff; }
+    .stButton>button[kind="primary"]:hover { background:#244ed0; color:#fff; }
+    [data-testid="stVerticalBlockBorderWrapper"] { background:#fff; border:1px solid var(--line)!important; border-radius:17px!important; }
+    [data-testid="stExpander"] { background:#fff; border:1px solid var(--line); border-radius:13px; }
+    [data-testid="stTabs"] button[aria-selected="true"] { color:var(--blue); }
+    [data-testid="stProgress"]>div>div { background:var(--blue); }
+    hr { border-color:var(--line); }
+    .brand-row { display:flex; align-items:center; gap:11px; padding:5px 2px 20px; }
+    .brand-symbol { width:42px;height:42px;flex:0 0 42px;display:flex;align-items:center;justify-content:center;border-radius:13px;background:#315ee8;color:white;font-size:23px;font-weight:800;line-height:1; }
+    .brand-word { font-family:'Manrope',sans-serif;font-size:21px;line-height:1.05;font-weight:800;letter-spacing:.13em;color:#17243a; }
+    .brand-caption { color:#8390a2;font-size:9px;letter-spacing:.16em;text-transform:uppercase;margin-top:5px; }
+    .eyebrow { color:var(--blue);font-size:.7rem;font-weight:800;letter-spacing:.16em;text-transform:uppercase; }
+    .hero { background:#fff;border:1px solid var(--line);border-radius:23px;padding:2rem 2.1rem;margin-bottom:1.25rem;position:relative;overflow:hidden; }
+    .hero:after { content:'✳';position:absolute;right:5%;top:7%;font-size:8rem;line-height:1;color:#f0f3ff;z-index:0; }
+    .hero-inner { position:relative;z-index:1;max-width:760px; }
+    .hero-title { font-family:'Manrope',sans-serif;font-size:2.75rem;line-height:1.08;font-weight:800;letter-spacing:-.055em;color:#17243a;margin:.45rem 0 .7rem; }
+    .hero-copy { font-size:1.02rem;line-height:1.7;color:#69778b;max-width:670px; }
+    .tag { display:inline-block;border:1px solid #dce4ff;background:#f2f5ff;color:#3154c9;border-radius:100px;padding:6px 11px;font-size:.72rem;font-weight:700;margin:4px 5px 0 0; }
+    .kicker { color:#8a95a5;font-size:.69rem;font-weight:800;letter-spacing:.15em;text-transform:uppercase; }
+    .muted { color:#78869a; }
+    .section-intro { color:#6d7b8e;max-width:760px;line-height:1.65; }
+    .opportunity-title { font-family:'Manrope',sans-serif;font-weight:750;font-size:1.15rem;color:#17243a; }
+    .score-number { font-family:'Manrope',sans-serif;font-size:1.8rem;font-weight:800;color:#315ee8; }
+    .status-pill { display:inline-block;border-radius:100px;background:#eef2ff;color:#3154c9;padding:5px 10px;font-size:.72rem;font-weight:700; }
+    .step-card { border:1px solid var(--line);border-radius:15px;background:#fff;padding:15px 16px;height:100%; }
+    .step-num { color:#315ee8;font-family:'Manrope',sans-serif;font-size:.75rem;font-weight:800;letter-spacing:.1em; }
+    .small-note { color:#8994a3;font-size:.78rem;line-height:1.5; }
     </style>
     """,
     unsafe_allow_html=True,
 )
 
-# ---------- Sidebar ----------
+
+def safe(value, fallback="Not provided"):
+    if value is None or str(value).strip() == "":
+        return fallback
+    return escape(str(value).strip())
+
+
+def profile_defaults():
+    return {
+        "name": "",
+        "education": "College student",
+        "field": "Computer Science / Data Science",
+        "experience": "Beginner",
+        "location": "India",
+        "work_mode": ["Remote", "Hybrid"],
+        "interests": ["Data", "Technology"],
+        "target_role": "Data Analyst",
+        "career_goal": "",
+        "skills": {},
+    }
+
+
+def current_profile():
+    stored = get_profile()
+    base = profile_defaults()
+    base.update(stored)
+    if not isinstance(base.get("skills"), dict):
+        base["skills"] = {}
+    return base
+
+
+def status_badge(status):
+    colors = {
+        "Selected": "success", "Interview": "success", "Applied": "info",
+        "Assessment": "info", "Rejected": "error", "Expired": "warning",
+        "Preparing": "warning", "Ready to apply": "success",
+    }
+    return colors.get(status, "secondary")
+
+
+def render_opportunity(item, key, show_save=False):
+    with st.container(border=True):
+        left, right = st.columns([5, 1], vertical_alignment="center")
+        with left:
+            st.markdown(f'<div class="opportunity-title">{safe(item.get("title"), "Untitled opportunity")}</div>', unsafe_allow_html=True)
+            st.caption(f'{safe(item.get("organization"))}  ·  {safe(item.get("opportunity_type"))}')
+        with right:
+            score = item.get("fit_score")
+            st.markdown(
+                f'<div class="score-number">{safe(score, "—")}{"/100" if score is not None else ""}</div><div class="kicker">Fit</div>',
+                unsafe_allow_html=True,
+            )
+        meta = st.columns(4)
+        for col, label, value in zip(
+            meta,
+            ["Location", "Work mode", "Deadline", "Source status"],
+            [item.get("location"), item.get("work_mode"), item.get("deadline"), item.get("verification_status")],
+        ):
+            with col:
+                st.markdown(f'<div class="kicker">{label}</div><div>{safe(value)}</div>', unsafe_allow_html=True)
+        with st.expander("View eligibility, skills and evidence"):
+            st.write("**Eligibility**")
+            st.write(item.get("eligibility") or "Not available in the source.")
+            st.write("**Skills mentioned**")
+            skills = item.get("skills") or []
+            st.write(", ".join(skills) if skills else "Not specified")
+            st.write("**Why this may fit**")
+            st.write(item.get("fit_reason") or "No fit explanation available yet.")
+            if item.get("unknowns"):
+                st.warning("Information to confirm: " + "; ".join(item["unknowns"]))
+            if item.get("source_evidence"):
+                st.caption("Source evidence")
+                st.write(item["source_evidence"])
+        source = item.get("source_url", "")
+        if source.startswith(("https://", "http://")):
+            st.link_button("Open original opportunity ↗", source, use_container_width=False)
+        if show_save:
+            if st.button("＋ Save to my opportunities", key=f"save_{key}", type="primary"):
+                try:
+                    added = save_opportunity(item)
+                    if added:
+                        st.success("Saved. You can now track this opportunity.")
+                    else:
+                        st.info("This opportunity is already in your saved list.")
+                except Exception as exc:
+                    st.error(f"Could not save this opportunity: {exc}")
+
+
+# ---------- Sidebar navigation ----------
+profile = current_profile()
 with st.sidebar:
     st.markdown(
-        '<div class="brand-lockup"><div class="brand-mark">✦</div><div><div class="brand-name">ELARIS</div><div class="brand-sub">Opportunity intelligence</div></div></div>',
+        '<div class="brand-row"><div class="brand-symbol">✳</div><div><div class="brand-word">ELARIS</div><div class="brand-caption">Career opportunity workspace</div></div></div>',
         unsafe_allow_html=True,
     )
-    st.markdown('<div class="section-kicker">Workspace</div>', unsafe_allow_html=True)
-    st.markdown("**Research brief**")
-    st.caption("Tell ELARIS what you want to discover. You stay in control of every save.")
-    missing = missing_api_keys()
-    if missing:
-        st.warning("Setup required: " + ", ".join(missing))
-
+    st.markdown('<div class="kicker">Your workspace</div>', unsafe_allow_html=True)
+    page = st.radio("Navigate", NAV, label_visibility="collapsed")
     st.markdown("---")
-    st.markdown('<div class="section-kicker">Connections</div>', unsafe_allow_html=True)
-    st.caption("Run a live check when you need to verify your API setup. Olostep's check uses one search request (5 credits).")
-    if st.button("↻  Test API connections", use_container_width=True, disabled=bool(missing)):
-        with st.spinner("Checking connected services..."):
-            try:
-                st.session_state["gemini_check"] = ("success", check_gemini_connection())
-            except Exception as exc:
-                st.session_state["gemini_check"] = ("error", str(exc))
-            try:
-                st.session_state["olostep_check"] = ("success", check_olostep_connection())
-            except Exception as exc:
-                st.session_state["olostep_check"] = ("error", str(exc))
-
-    for service, label in (("gemini_check", "Gemini"), ("olostep_check", "Olostep")):
-        check = st.session_state.get(service)
-        if check:
-            status, message = check
-            if status == "success":
-                st.success(f"{label}: {message}")
-            else:
-                st.error(f"{label}: {message}")
-        else:
-            st.caption(f"○  {label} · Not checked")
+    st.markdown('<div class="kicker">Your focus</div>', unsafe_allow_html=True)
+    st.write(f"**{profile.get('target_role', 'Choose a goal')}**")
+    st.caption(profile.get("education", "Add your profile") + " · " + profile.get("location", ""))
     st.markdown("---")
-    st.markdown('<div class="side-note">Private by design. ELARIS researches and prepares; it never applies or sends messages on your behalf.</div>', unsafe_allow_html=True)
+    st.markdown('<div class="small-note">Discover opportunities. Build readiness. Track your next step. ELARIS never applies or sends messages on your behalf.</div>', unsafe_allow_html=True)
+    with st.expander("API setup (we can test this later)"):
+        missing = missing_api_keys()
+        if missing:
+            st.warning("Missing configuration: " + ", ".join(missing))
+        st.caption("Connection checks are intentionally kept out of the main workflow. No API test runs automatically.")
+        if st.button("Test Gemini connection", use_container_width=True, disabled="GEMINI_API_KEY" in missing):
+            try:
+                st.success(check_gemini_connection())
+            except Exception as exc:
+                st.error(str(exc))
+        if st.button("Test Olostep connection", use_container_width=True, disabled="OLOSTEP_API_KEY" in missing):
+            st.caption("This check uses one search request (5 credits).")
+            try:
+                st.success(check_olostep_connection())
+            except Exception as exc:
+                st.error(str(exc))
 
-# ---------- Header ----------
-st.markdown(
-    """
-    <div class="hero-panel">
-      <div class="eyebrow">Your opportunity research workspace</div>
-      <div class="hero-title">Find the right next step.</div>
-      <div class="hero-copy">An AI research agent that searches opportunities, inspects original sources and evaluates your fit — with transparent evidence and your approval at every step.</div>
-      <div style="margin-top:18px"><span class="pill">✦ Human-approved research</span></div>
-    </div>
-    """,
-    unsafe_allow_html=True,
-)
 
 saved_items = get_saved_opportunities()
-last_result = st.session_state.get("last_result")
-last_opportunities = (last_result or {}).get("opportunities", [])
-metric_cols = st.columns(3)
-with metric_cols[0]:
-    st.metric("Saved opportunities", len(saved_items))
-with metric_cols[1]:
-    st.metric("Latest results", len(last_opportunities))
-with metric_cols[2]:
-    st.metric("Research mode", "On demand")
+profile = current_profile()
 
-research_tab, tracker_tab = st.tabs(["✦  Research workspace", "▤  Saved tracker"])
-
-with research_tab:
-    st.markdown('<div class="section-kicker">01 / Define your search</div>', unsafe_allow_html=True)
-    st.subheader("What are you looking for?")
-    request = st.text_area(
-        "Research brief",
-        value=st.session_state.get("last_request", ""),
-        placeholder=(
-            "I'm a second-year engineering student in India. "
-            "Find remote software or AI internships that accept beginners."
-        ),
-        height=125,
-        label_visibility="collapsed",
+# ---------- Overview ----------
+if page == "Overview":
+    st.markdown(
+        """
+        <div class="hero"><div class="hero-inner">
+          <div class="eyebrow">Your next chapter starts here</div>
+          <div class="hero-title">Find opportunities.<br>Build your future.</div>
+          <div class="hero-copy">A focused workspace for students, graduates and early-career professionals to discover relevant opportunities, understand what they need to grow, and keep every application on track.</div>
+          <div style="margin-top:15px"><span class="tag">Discover</span><span class="tag">Prepare</span><span class="tag">Apply</span><span class="tag">Track</span></div>
+        </div></div>
+        """,
+        unsafe_allow_html=True,
     )
-    action_col, helper_col = st.columns([1, 2])
-    with action_col:
-        start_clicked = st.button(
-            "Start researching  →",
-            type="primary",
-            use_container_width=True,
-            disabled=bool(missing),
-        )
-    with helper_col:
-        st.caption("ELARIS plans the search, gathers source evidence and evaluates fit. Nothing is saved without your approval.")
+    applied_count = sum(1 for x in saved_items if x.get("status") in ["Applied", "Assessment", "Interview", "Selected", "Rejected"])
+    active_count = sum(1 for x in saved_items if x.get("status") not in ["Rejected", "Withdrawn", "Expired", "Selected"])
+    interview_count = sum(1 for x in saved_items if x.get("status") == "Interview")
+    c1, c2, c3, c4 = st.columns(4)
+    c1.metric("Saved opportunities", len(saved_items))
+    c2.metric("Applications in progress", applied_count)
+    c3.metric("Interviews", interview_count)
+    c4.metric("Active shortlist", active_count)
 
-    if start_clicked:
+    st.markdown("### Your career workspace")
+    st.markdown('<div class="section-intro">Everything is connected: explore opportunities, understand your readiness, and manage your applications without losing track.</div>', unsafe_allow_html=True)
+    a, b, c = st.columns(3)
+    with a:
+        with st.container(border=True):
+            st.markdown("**01 · Discover**")
+            st.write("Find internships, entry-level jobs, student programmes and credible training opportunities.")
+            if st.button("Explore opportunities →", key="go_discover", use_container_width=True):
+                st.session_state["nav_target"] = "Discover"
+                st.rerun()
+    with b:
+        with st.container(border=True):
+            st.markdown("**02 · Prepare**")
+            st.write("See skill gaps for your target role and get a practical development plan.")
+            if st.button("Open Career Companion →", key="go_companion", use_container_width=True):
+                st.session_state["nav_target"] = "Career companion"
+                st.rerun()
+    with c:
+        with st.container(border=True):
+            st.markdown("**03 · Track**")
+            st.write("Keep application stages, deadlines, interview dates and next actions organised.")
+            if st.button("View application tracker →", key="go_tracker", use_container_width=True):
+                st.session_state["nav_target"] = "Application tracker"
+                st.rerun()
+    st.markdown("### Your recent opportunities")
+    if saved_items:
+        for item in saved_items[:3]:
+            render_opportunity(item, f"overview_{item['id']}")
+    else:
+        st.info("Your workspace is ready. Start by completing your profile or discovering your first opportunity.")
+
+# ---------- Discover ----------
+elif page == "Discover":
+    st.markdown('<div class="eyebrow">01 / Discover</div>', unsafe_allow_html=True)
+    st.title("Find opportunities worth pursuing.")
+    st.markdown('<div class="section-intro">Search across internships, entry-level jobs, student programmes and career-development opportunities. ELARIS focuses on students, freshers and early-career professionals.</div>', unsafe_allow_html=True)
+    category = st.selectbox("What are you looking for?", CATEGORIES)
+    left, right = st.columns(2)
+    with left:
+        location = st.selectbox("Preferred location", ["India", "Remote / Anywhere", "International", "Bengaluru", "Other"])
+        experience = st.selectbox("Experience level", ["Beginner / No experience", "Student", "Fresher", "0–3 years"])
+    with right:
+        work_mode = st.multiselect("Work mode", ["Remote", "Hybrid", "On-site"], default=profile.get("work_mode", ["Remote"]))
+        compensation = st.selectbox("Compensation preference", ["Any", "Paid only", "Unpaid is okay"])
+    default_brief = st.session_state.get(
+        "last_request",
+        f"Find {category.lower()} for a {profile.get('education', 'college student')} interested in {profile.get('target_role', 'career opportunities')}, located in {location}. Experience: {experience}. Work mode: {', '.join(work_mode) or 'Any'}. Compensation: {compensation}.",
+    )
+    request = st.text_area(
+        "Describe what you want in your own words",
+        value=default_brief,
+        height=115,
+        placeholder="For example: Find beginner-friendly remote data analyst internships in India that accept second-year students.",
+    )
+    search_col, hint_col = st.columns([1, 2])
+    with search_col:
+        search_clicked = st.button("Search opportunities →", type="primary", use_container_width=True)
+    with hint_col:
+        st.caption("Your search is researched live when APIs are configured. Nothing is saved until you choose to save it.")
+    if search_clicked:
         if not request.strip():
-            st.info("Add a short research brief before starting.")
+            st.warning("Add a short search description first.")
+        elif missing_api_keys():
+            st.error("Search needs the Gemini and Olostep API keys. We can test and finish the API setup later; the rest of the workspace is usable now.")
         else:
+            enriched = f"{request.strip()}\nOpportunity category: {category}. Exclude hackathons, general competitions, general scholarships and senior roles."
             try:
-                with st.spinner("ELARIS is planning, searching and inspecting sources..."):
-                    new_result = run_research(request.strip())
-                st.session_state["last_result"] = new_result
+                with st.spinner("ELARIS is planning searches, inspecting sources and evaluating fit..."):
+                    result = run_research(enriched)
+                st.session_state["last_result"] = result
                 st.session_state["last_request"] = request.strip()
                 st.rerun()
             except Exception as exc:
                 st.error(f"Research could not be completed: {exc}")
-
     result = st.session_state.get("last_result")
     if result:
         st.markdown("---")
-        st.markdown('<div class="section-kicker">02 / Agent run</div>', unsafe_allow_html=True)
+        st.markdown("### Research results")
         plan = result.get("plan", {})
-        plan_col, activity_col = st.columns([1, 1.35], gap="large")
-        with plan_col:
-            with st.container(border=True):
-                st.markdown("### Research plan")
-                st.write(plan.get("summary", "Plan ready"))
-                for query in plan.get("search_queries", []):
-                    st.markdown(f"- {query}")
-                constraints = plan.get("constraints", [])
-                if constraints:
-                    st.caption("Constraints: " + " · ".join(str(item) for item in constraints))
-        with activity_col:
-            with st.container(border=True):
-                st.markdown("### Agent activity")
-                activity = result.get("activity", [])
-                if activity:
-                    for event in activity:
-                        st.markdown(f"✓  {event}")
-                else:
-                    st.caption("Activity will appear here after the agent starts.")
-
-        st.markdown("---")
-        st.markdown('<div class="section-kicker">03 / Review and decide</div>', unsafe_allow_html=True)
+        with st.expander("See ELARIS's search plan", expanded=False):
+            st.write(plan.get("summary", "Search plan"))
+            for query in plan.get("search_queries", []):
+                st.markdown(f"- {query}")
+        activity = result.get("activity", [])
+        if activity:
+            with st.expander("Research activity"):
+                for event in activity:
+                    st.write("✓ " + str(event))
         opportunities = result.get("opportunities", [])
-        st.subheader(f"Research results · {len(opportunities)} found")
+        st.caption(f"{len(opportunities)} opportunity record(s) returned. Review the original source and eligibility before proceeding.")
+        for idx, item in enumerate(opportunities):
+            render_opportunity(item, f"result_{idx}", show_save=True)
         if not opportunities:
-            st.info("No opportunities were returned. Try broadening your role, location or experience requirements.")
+            st.info("No matching opportunities were returned. Try broadening your location, experience level or search terms.")
 
-        for index, opportunity in enumerate(opportunities):
-            with st.container(border=True):
-                title_col, score_col = st.columns([4, 1])
-                with title_col:
-                    st.markdown(f'<div class="op-title">{display_value(opportunity.get("title"))}</div>', unsafe_allow_html=True)
-                    st.caption(display_value(opportunity.get("organization")))
-                with score_col:
-                    score = opportunity.get("fit_score")
-                    st.markdown(
-                        f'<div class="tiny-label">Fit score</div><div class="score">{str(score) + "/100" if score is not None else "—"}</div>',
-                        unsafe_allow_html=True,
-                    )
-
-                info_cols = st.columns(4)
-                fields = [
-                    ("Work mode", opportunity.get("work_mode")),
-                    ("Location", opportunity.get("location")),
-                    ("Deadline", opportunity.get("deadline")),
-                    ("Verification", opportunity.get("verification_status")),
-                ]
-                for col, (label, value) in zip(info_cols, fields):
-                    with col:
-                        st.markdown(f'<div class="tiny-label">{label}</div><div>{display_value(value)}</div>', unsafe_allow_html=True)
-
-                detail_left, detail_right = st.columns(2)
-                with detail_left:
-                    st.write(f"**Type:** {display_value(opportunity.get('opportunity_type'))}")
-                    st.write(f"**Eligibility:** {display_value(opportunity.get('eligibility'))}")
-                    skills = opportunity.get("skills") or []
-                    st.write("**Skills:** " + (", ".join(skills) if skills else "Unknown"))
-                with detail_right:
-                    st.write(f"**Compensation:** {display_value(opportunity.get('compensation'))}")
-                    st.write(f"**Why it may fit:** {display_value(opportunity.get('fit_reason'))}")
-
-                unknowns = opportunity.get("unknowns") or []
-                if unknowns:
-                    st.warning("Still to verify: " + "; ".join(unknowns))
-
-                evidence = opportunity.get("source_evidence")
-                if evidence and evidence != "Unknown":
-                    with st.expander("View source evidence"):
-                        st.write(evidence)
-
-                source_url = opportunity.get("source_url", "")
-                button_cols = st.columns([1, 1, 3])
-                with button_cols[0]:
-                    if source_url.startswith(("https://", "http://")):
-                        st.link_button("Open source ↗", source_url, use_container_width=True)
-                with button_cols[1]:
-                    if st.button("Approve & save", key=f"save_{index}", use_container_width=True):
-                        try:
-                            was_saved = save_opportunity(opportunity)
-                            st.success("Approved and saved to your tracker." if was_saved else "This source is already in your tracker.")
-                        except (TypeError, ValueError) as exc:
-                            st.error(f"This record cannot be saved: {exc}")
-                        except Exception as exc:
-                            st.error(f"Could not save opportunity: {exc}")
-
-with tracker_tab:
-    st.markdown('<div class="section-kicker">Your shortlist</div>', unsafe_allow_html=True)
-    st.subheader("Approved opportunities")
-    st.caption("Only opportunities you explicitly approve appear here.")
-    saved_items = get_saved_opportunities()
+# ---------- Saved opportunities ----------
+elif page == "Saved opportunities":
+    st.markdown('<div class="eyebrow">Your shortlist</div>', unsafe_allow_html=True)
+    st.title("Opportunities you want to pursue.")
+    st.markdown('<div class="section-intro">Review your saved opportunities, revisit source information and move promising options into preparation.</div>', unsafe_allow_html=True)
     if not saved_items:
-        st.info("Your tracker is empty for now. Review research results and approve opportunities to save them here.")
+        st.info("Nothing saved yet. Discover opportunities and choose “Save to my opportunities” when you find one worth pursuing.")
+        if st.button("Discover opportunities →", type="primary"):
+            st.session_state["nav_target"] = "Discover"
+            st.rerun()
     else:
-        st.markdown(f"**{len(saved_items)} opportunity{'ies' if len(saved_items) != 1 else ''} saved**")
+        filter_status = st.selectbox("Filter by status", ["All"] + STATUSES)
+        filtered = [x for x in saved_items if filter_status == "All" or x.get("status") == filter_status]
+        st.caption(f"Showing {len(filtered)} of {len(saved_items)} saved opportunities.")
+        for item in filtered:
+            render_opportunity(item, f"saved_{item['id']}")
+            st.caption(f"Status: {item.get('status', 'Saved')} · Added {item.get('created_at', '')}")
+
+# ---------- Application tracker ----------
+elif page == "Application tracker":
+    st.markdown('<div class="eyebrow">03 / Track</div>', unsafe_allow_html=True)
+    st.title("Your applications, all in one place.")
+    st.markdown('<div class="section-intro">Update each opportunity as you move through the process. ELARIS keeps the history organised; you remain in control of status updates.</div>', unsafe_allow_html=True)
+    applied_items = [x for x in saved_items if x.get("status") not in ["Saved", "Interested"]]
+    m1, m2, m3 = st.columns(3)
+    m1.metric("In application process", len([x for x in applied_items if x.get("status") not in ["Selected", "Rejected", "Withdrawn", "Expired"]]))
+    m2.metric("Interviews", sum(1 for x in saved_items if x.get("status") == "Interview"))
+    m3.metric("Positive outcomes", sum(1 for x in saved_items if x.get("status") == "Selected"))
+    if not saved_items:
+        st.info("Save an opportunity first. It will appear here so you can track preparation and application progress.")
+    else:
         for item in saved_items:
-            with st.container(border=True):
-                title_col, meta_col = st.columns([3, 1])
-                with title_col:
-                    st.markdown(f'<div class="op-title">{display_value(item.get("title"))}</div>', unsafe_allow_html=True)
-                    st.caption(display_value(item.get("organization")))
-                    st.caption(
-                        f"{display_value(item.get('work_mode'))}  ·  "
-                        f"{display_value(item.get('location'))}  ·  "
-                        f"Saved {item.get('created_at', '')}"
-                    )
-                with meta_col:
-                    if item.get("fit_score") is not None:
-                        st.metric("Fit score", f"{item['fit_score']}/100")
-                if item.get("unknowns"):
-                    st.warning("Still to verify: " + "; ".join(item["unknowns"]))
-                if item.get("source_evidence"):
-                    with st.expander("Saved source evidence"):
-                        st.write(item["source_evidence"])
-                st.link_button("View original source ↗", item["source_url"])
+            with st.expander(f"{item.get('title', 'Opportunity')} · {item.get('organization', 'Organisation')}  —  {item.get('status', 'Saved')}", expanded=False):
+                if item.get("source_url", "").startswith(("https://", "http://")):
+                    st.link_button("Open original listing ↗", item["source_url"])
+                with st.form(f"tracking_form_{item['id']}"):
+                    status = st.selectbox("Application status", STATUSES, index=STATUSES.index(item.get("status", "Saved")) if item.get("status") in STATUSES else 0)
+                    app_date = st.text_input("Date applied (YYYY-MM-DD)", value=item.get("application_date") or "")
+                    interview_date = st.text_input("Next interview / assessment date", value=item.get("interview_date") or "")
+                    next_action = st.text_input("Next action", value=item.get("next_action") or "", placeholder="Example: Prepare SQL assessment")
+                    resume_version = st.text_input("Resume version used", value=item.get("resume_version") or "")
+                    notes = st.text_area("Notes", value=item.get("notes") or "", height=85)
+                    submitted = st.form_submit_button("Update progress", type="primary")
+                    if submitted:
+                        try:
+                            update_opportunity_tracking(
+                                item["id"], status=status, application_date=app_date.strip(),
+                                interview_date=interview_date.strip(), next_action=next_action.strip(),
+                                notes=notes.strip(), resume_version=resume_version.strip(),
+                            )
+                            st.success("Application progress updated.")
+                            st.rerun()
+                        except Exception as exc:
+                            st.error(f"Could not update progress: {exc}")
+                if item.get("next_action"):
+                    st.info("Next action: " + item["next_action"])
+
+# ---------- Career companion ----------
+elif page == "Career companion":
+    st.markdown('<div class="eyebrow">02 / Prepare</div>', unsafe_allow_html=True)
+    st.title("Build the skills behind your next step.")
+    st.markdown('<div class="section-intro">Career Companion compares your self-reported skills with a target role, highlights development areas and suggests a practical learning sequence. It is guidance, not a hiring verdict.</div>', unsafe_allow_html=True)
+    target = st.selectbox("Your target career", list(ROLE_SKILLS.keys()), index=list(ROLE_SKILLS.keys()).index(profile.get("target_role", "Data Analyst")) if profile.get("target_role") in ROLE_SKILLS else 0)
+    required = ROLE_SKILLS[target]
+    skill_values = profile.get("skills", {})
+    st.markdown("### How comfortable are you with these skills?")
+    st.caption("Be honest. These ratings are self-assessments, not test results. You can update them as you learn.")
+    ratings = {}
+    cols = st.columns(2)
+    for idx, skill in enumerate(required):
+        with cols[idx % 2]:
+            existing = skill_values.get(skill, "Not started")
+            ratings[skill] = st.select_slider(
+                skill,
+                options=LEVELS,
+                value=existing if existing in LEVELS else "Not started",
+                key=f"career_skill_{target}_{skill}",
+            )
+    if st.button("Assess my readiness", type="primary"):
+        profile["target_role"] = target
+        profile["skills"] = {**skill_values, **ratings}
+        save_profile(profile)
+        st.session_state["career_assessed"] = {"target": target, "ratings": ratings}
+        st.rerun()
+    assessed = st.session_state.get("career_assessed")
+    if assessed and assessed.get("target") == target:
+        rating_map = assessed["ratings"]
+        points = {level: i for i, level in enumerate(LEVELS)}
+        average = sum(points.get(v, 0) for v in rating_map.values()) / max(1, len(rating_map))
+        readiness = round(average / 4 * 100)
+        st.markdown("---")
+        st.markdown("### Your development snapshot")
+        score_col, insight_col = st.columns([1, 2])
+        with score_col:
+            st.metric("Self-reported skill progress", f"{readiness}%")
+            st.caption("An indicative summary of your selected skill levels — not a job-readiness guarantee.")
+        with insight_col:
+            low = [s for s, v in rating_map.items() if points.get(v, 0) <= 1]
+            mid = [s for s, v in rating_map.items() if points.get(v, 0) == 2]
+            strong = [s for s, v in rating_map.items() if points.get(v, 0) >= 3]
+            if low:
+                st.warning("Give these skills more attention: " + ", ".join(low) + ".")
+            if mid:
+                st.info("Continue practising: " + ", ".join(mid) + ".")
+            if strong:
+                st.success("Current strengths: " + ", ".join(strong) + ".")
+        st.markdown("### A practical next-step plan")
+        if low:
+            st.write("**Start here**")
+            for skill in low:
+                st.markdown(f"- Build the fundamentals of **{skill}**. Use a beginner course, then complete small exercises.")
+        if mid:
+            st.write("**Strengthen next**")
+            for skill in mid:
+                st.markdown(f"- Practise **{skill}** through realistic tasks and one small project.")
+        if strong:
+            st.write("**Put your strengths to work**")
+            for skill in strong:
+                st.markdown(f"- Demonstrate **{skill}** in a portfolio project and practise explaining your decisions.")
+        st.info("You do not need to master every listed skill before applying. Check each opportunity's essential requirements separately; keep building the rest alongside your search.")
+    else:
+        st.info("Choose your target role and rate your current skills to receive a personalised development snapshot.")
+
+    st.markdown("---")
+    st.markdown("### How ELARIS will help you prepare")
+    prep_a, prep_b, prep_c = st.columns(3)
+    prep_a.markdown("**Skill gap analysis**\n\nCompare your skills with requirements from a specific opportunity.")
+    prep_b.markdown("**Learning roadmap**\n\nTurn development areas into achievable weekly milestones.")
+    prep_c.markdown("**Application preparation**\n\nPlan resume improvements, portfolio projects and interview practice.")
+
+# ---------- My profile ----------
+elif page == "My profile":
+    st.markdown('<div class="eyebrow">Your foundation</div>', unsafe_allow_html=True)
+    st.title("Help ELARIS understand you.")
+    st.markdown('<div class="section-intro">Your profile makes opportunity discovery and career guidance more relevant. Information is stored in your local ELARIS database.</div>', unsafe_allow_html=True)
+    with st.form("profile_form"):
+        name = st.text_input("Name (optional)", value=profile.get("name", ""))
+        col1, col2 = st.columns(2)
+        with col1:
+            education = st.selectbox("Current stage", ["College student", "Recent graduate", "Fresher", "Early-career professional"], index=["College student", "Recent graduate", "Fresher", "Early-career professional"].index(profile.get("education", "College student")) if profile.get("education") in ["College student", "Recent graduate", "Fresher", "Early-career professional"] else 0)
+            field = st.text_input("Field of study / work", value=profile.get("field", ""))
+            experience = st.selectbox("Experience level", ["Beginner", "Some project experience", "Internship experience", "0–3 years professional experience"], index=["Beginner", "Some project experience", "Internship experience", "0–3 years professional experience"].index(profile.get("experience", "Beginner")) if profile.get("experience") in ["Beginner", "Some project experience", "Internship experience", "0–3 years professional experience"] else 0)
+        with col2:
+            location = st.text_input("Preferred country / location", value=profile.get("location", "India"))
+            work_mode = st.multiselect("Preferred work mode", ["Remote", "Hybrid", "On-site"], default=profile.get("work_mode", ["Remote"]))
+            target_role = st.selectbox("Career direction", list(ROLE_SKILLS.keys()), index=list(ROLE_SKILLS.keys()).index(profile.get("target_role", "Data Analyst")) if profile.get("target_role") in ROLE_SKILLS else 0)
+        interests = st.multiselect("Areas of interest", ["Technology", "Data", "AI / ML", "Business", "Design", "Marketing", "Research", "Operations"], default=profile.get("interests", []))
+        career_goal = st.text_area("What are you working towards?", value=profile.get("career_goal", ""), placeholder="Example: Find a beginner-friendly data analyst internship and build the skills needed for it.", height=90)
+        save_clicked = st.form_submit_button("Save my profile", type="primary")
+        if save_clicked:
+            updated = {
+                "name": name.strip(), "education": education, "field": field.strip(),
+                "experience": experience, "location": location.strip(),
+                "work_mode": work_mode, "target_role": target_role,
+                "interests": interests, "career_goal": career_goal.strip(),
+                "skills": profile.get("skills", {}),
+            }
+            save_profile(updated)
+            st.success("Your profile has been saved.")
+            st.rerun()
+    st.markdown("---")
+    st.caption("You can edit your details whenever your goals or experience change. ELARIS does not submit applications or contact employers.")
 
 st.markdown("---")
 st.markdown(
-    '<div style="text-align:center;color:#6f8098;font-size:.76rem;padding:8px 0">ELARIS · Discover with clarity. Move with confidence. · You stay in control.</div>',
+    '<div style="text-align:center;color:#929baa;font-size:.76rem;padding:8px 0">ELARIS · Find opportunities. Build your future. · Discover → Prepare → Apply → Track</div>',
     unsafe_allow_html=True,
 )
