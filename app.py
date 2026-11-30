@@ -28,12 +28,13 @@ st.set_page_config(
 initialize_database()
 
 # ---------- Product language and design ----------
+# Navigation follows the user's journey rather than the order in which pages were built.
 NAV = [
     "Overview",
     "Discover",
+    "Career companion",
     "Saved opportunities",
     "Application tracker",
-    "Career companion",
     "My profile",
 ]
 CATEGORIES = [
@@ -98,18 +99,26 @@ st.markdown(
     .topbar-divider { width:1px;height:34px;background:var(--line);margin:0 8px 0 14px; }
     .topbar-promise { color:#7c8798;font-size:.83rem;letter-spacing:.01em; }
     .workspace-rule { height:1px;background:var(--line);margin:0 0 1.7rem; }
-    div[role="radiogroup"] { gap:.35rem!important;flex-wrap:wrap!important; }
-    div[role="radiogroup"] label { border:1px solid transparent;border-radius:10px;padding:8px 13px!important;background:transparent;transition:all .16s ease; }
-    div[role="radiogroup"] label:hover { background:#fff;border-color:var(--line); }
-    div[role="radiogroup"] label:has(input:checked) { background:var(--blue-soft);border-color:#dbe3ff;color:var(--blue)!important;font-weight:700; }
-    div[role="radiogroup"] label p { font-size:.88rem!important;font-weight:600!important;white-space:nowrap; }
+    /* The primary workspace navigation is the only radio group styled as tabs. */
+    [data-testid="stRadio"] div[role="radiogroup"] { gap:.35rem!important;flex-wrap:wrap!important; }
+    [data-testid="stRadio"] div[role="radiogroup"] label { border:1px solid transparent;border-radius:10px;padding:8px 13px!important;background:transparent;transition:all .16s ease; }
+    [data-testid="stRadio"] div[role="radiogroup"] label:hover { background:#fff;border-color:var(--line); }
+    [data-testid="stRadio"] div[role="radiogroup"] label:has(input:checked) { background:var(--blue-soft);border-color:#dbe3ff;color:var(--blue)!important;font-weight:700; }
+    [data-testid="stRadio"] div[role="radiogroup"] label p { font-size:.88rem!important;font-weight:600!important;white-space:nowrap; }
     [data-testid="stSidebar"] { background:#fff;border-right:1px solid var(--line); }
     [data-testid="stSidebar"] .brand-row { padding-bottom:14px; }
+    .journey-strip { display:flex;gap:8px;flex-wrap:wrap;margin:-.35rem 0 1.25rem; }
+    .journey-step { display:inline-flex;align-items:center;gap:7px;padding:7px 11px;border:1px solid var(--line);border-radius:999px;background:#fff;color:#748095;font-size:.76rem;font-weight:650; }
+    .journey-step.active { background:var(--blue-soft);border-color:#dbe3ff;color:var(--blue); }
+    .setup-banner { display:flex;align-items:center;justify-content:space-between;gap:18px;background:#fff;border:1px solid #dbe3ff;border-radius:16px;padding:16px 18px;margin:0 0 1.2rem; }
+    .setup-banner strong { color:var(--ink); }
+    .setup-banner p { margin:4px 0 0;color:#718096;font-size:.9rem; }
     @media (max-width: 760px) {
       .topbar-promise,.topbar-divider { display:none; }
       .block-container { padding-left:1rem;padding-right:1rem; }
-      div[role="radiogroup"] label { padding:6px 9px!important; }
-      div[role="radiogroup"] label p { font-size:.78rem!important; }
+      [data-testid="stRadio"] div[role="radiogroup"] label { padding:6px 9px!important; }
+      [data-testid="stRadio"] div[role="radiogroup"] label p { font-size:.78rem!important; }
+      .setup-banner { align-items:flex-start;flex-direction:column; }
     }
     .brand-row { display:flex; align-items:center; gap:11px; padding:5px 2px 20px; }
     .brand-symbol { width:42px;height:42px;flex:0 0 42px;display:flex;align-items:center;justify-content:center;border-radius:13px;background:#315ee8;color:white;font-size:23px;font-weight:800;line-height:1; }
@@ -253,6 +262,24 @@ st.markdown(
     '<div class="workspace-rule"></div>',
     unsafe_allow_html=True,
 )
+journey = [
+    ("Discover", "Discover"),
+    ("Prepare", "Career companion"),
+    ("Shortlist", "Saved opportunities"),
+    ("Track", "Application tracker"),
+]
+active_journey = {
+    "Discover": "Discover",
+    "Career companion": "Prepare",
+    "Saved opportunities": "Shortlist",
+    "Application tracker": "Track",
+}.get(page)
+journey_html = '<div class="journey-strip">' + "".join(
+    f'<span class="journey-step {"active" if label == active_journey else ""}">{index:02d} · {label}</span>'
+    for index, (label, _) in enumerate(journey, start=1)
+) + '</div>'
+if page != "My profile":
+    st.markdown(journey_html, unsafe_allow_html=True)
 
 # Keep diagnostics available without letting setup controls dominate the product.
 with st.sidebar:
@@ -288,6 +315,19 @@ profile = current_profile()
 
 # ---------- Overview ----------
 if page == "Overview":
+    if not get_profile():
+        st.markdown(
+            """
+            <div class="setup-banner">
+              <div><strong>Start by setting up your profile</strong>
+              <p>Add your education, interests and career direction so ELARIS can tailor your discovery and preparation workspace.</p></div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+        if st.button("Set up my profile →", key="first_profile_setup", type="primary"):
+            st.session_state["nav_target"] = "My profile"
+            st.rerun()
     st.markdown(
         """
         <div class="hero"><div class="hero-inner">
