@@ -1,6 +1,6 @@
 """ELARIS — discover opportunities, prepare with purpose, and track progress."""
 
-from datetime import date
+from datetime import date, datetime
 from html import escape
 
 import streamlit as st
@@ -12,6 +12,7 @@ from database.db import (
     initialize_database,
     get_saved_opportunities,
     save_opportunity,
+    delete_opportunity,
     get_profile,
     save_profile,
     update_opportunity_tracking,
@@ -33,6 +34,7 @@ NAV = [
     "Overview",
     "Discover",
     "Career companion",
+    "Opportunity details",
     "Saved opportunities",
     "Application tracker",
     "My profile",
@@ -219,18 +221,26 @@ def render_opportunity(item, key, show_save=False):
                 st.caption("Source evidence")
                 st.write(item["source_evidence"])
         source = item.get("source_url", "")
+        action_cols = st.columns([1, 1] if show_save else [1])
+        with action_cols[0]:
+            if st.button("View full details →", key=f"details_{key}", use_container_width=True):
+                st.session_state["selected_opportunity"] = dict(item)
+                st.session_state["nav_target"] = "Opportunity details"
+                st.rerun()
+        if show_save:
+            with action_cols[1]:
+                if st.button("＋ Save to shortlist", key=f"save_{key}", type="primary", use_container_width=True):
+                    try:
+                        added = save_opportunity(item)
+                        if added:
+                            st.success("Saved to your shortlist.")
+                        else:
+                            st.info("This opportunity is already saved.")
+                        st.rerun()
+                    except Exception as exc:
+                        st.error(f"Could not save this opportunity: {exc}")
         if source.startswith(("https://", "http://")):
             st.link_button("Open original opportunity ↗", source, use_container_width=False)
-        if show_save:
-            if st.button("＋ Save to my opportunities", key=f"save_{key}", type="primary"):
-                try:
-                    added = save_opportunity(item)
-                    if added:
-                        st.success("Saved. You can now track this opportunity.")
-                    else:
-                        st.info("This opportunity is already in your saved list.")
-                except Exception as exc:
-                    st.error(f"Could not save this opportunity: {exc}")
 
 
 # ---------- Global workspace navigation ----------
@@ -344,9 +354,21 @@ if page == "Overview":
     interview_count = sum(1 for x in saved_items if x.get("status") == "Interview")
     c1, c2, c3, c4 = st.columns(4)
     c1.metric("Saved opportunities", len(saved_items))
-    c2.metric("Applications in progress", applied_count)
+    c2.metric("Applications in progress", sum(1 for x in saved_items if x.get("status") in ["Applied", "Assessment", "Interview"]))
     c3.metric("Interviews", interview_count)
     c4.metric("Active shortlist", active_count)
+
+    profile_fields = ["education", "field", "experience", "location", "work_mode", "interests", "target_role"]
+    completed_profile = sum(1 for field in profile_fields if profile.get(field))
+    profile_progress = round(completed_profile / len(profile_fields) * 100)
+    st.markdown("### Your setup")
+    setup_left, setup_right = st.columns([4, 1], vertical_alignment="center")
+    with setup_left:
+        st.progress(profile_progress, text=f"Profile setup · {completed_profile} of {len(profile_fields)} sections completed")
+    with setup_right:
+        if st.button("Edit profile", key="overview_edit_profile"):
+            st.session_state["nav_target"] = "My profile"
+            st.rerun()
 
     st.markdown("### Your career workspace")
     st.markdown('<div class="section-intro">Everything is connected: explore opportunities, understand your readiness, and manage your applications without losing track.</div>', unsafe_allow_html=True)
@@ -443,6 +465,67 @@ elif page == "Discover":
         if not opportunities:
             st.info("No matching opportunities were returned. Try broadening your location, experience level or search terms.")
 
+# ---------- Opportunity details ----------
+elif page == "Opportunity details":
+    item = st.session_state.get("selected_opportunity")
+    if not item:
+        st.title("Opportunity details")
+        st.info("Choose an opportunity from Discover or your shortlist to see its full details.")
+        if st.button("Browse opportunities →", type="primary"):
+            st.session_state["nav_target"] = "Discover"
+            st.rerun()
+    else:
+        st.markdown('<div class="eyebrow">Opportunity review</div>', unsafe_allow_html=True)
+        st.title(item.get("title") or "Opportunity details")
+        st.markdown(f"**{item.get('organization', 'Organisation not specified')}** · {item.get('opportunity_type', 'Type not specified')}")
+        source = item.get("source_url", "")
+        if source.startswith(("https://", "http://")):
+            st.link_button("Open official source ↗", source)
+        st.markdown("---")
+        meta = st.columns(3)
+        meta[0].metric("Fit guidance", f"{item.get('fit_score')} / 100" if item.get("fit_score") is not None else "Not assessed")
+        meta[1].metric("Verification", item.get("verification_status") or "Unknown")
+        meta[2].metric("Deadline", item.get("deadline") or "Unknown")
+        left, right = st.columns(2)
+        with left:
+            st.markdown("### Role and location")
+            st.write(f"**Location:** {item.get('location') or 'Unknown'}")
+            st.write(f"**Work mode:** {item.get('work_mode') or 'Unknown'}")
+            st.write(f"**Compensation:** {item.get('compensation') or 'Unknown'}")
+            st.markdown("### Eligibility")
+            st.write(item.get("eligibility") or "Not available in the source.")
+        with right:
+            st.markdown("### Skills")
+            skills = item.get("skills") or []
+            st.write(", ".join(skills) if skills else "Not specified by the source.")
+            st.markdown("### Why it may fit")
+            st.write(item.get("fit_reason") or "No fit explanation is available.")
+        if item.get("unknowns"):
+            st.warning("Confirm these details with the original source: " + "; ".join(item["unknowns"]))
+        if item.get("source_evidence"):
+            with st.expander("Source evidence"):
+                st.write(item["source_evidence"])
+        st.markdown("---")
+        st.markdown("### Your next step")
+        detail_a, detail_b = st.columns(2)
+        with detail_a:
+            if item.get("id"):
+                st.success(f"Already in your shortlist · Status: {item.get('status', 'Saved')}")
+            elif st.button("Save to my shortlist", type="primary", use_container_width=True):
+                try:
+                    added = save_opportunity(item)
+                    if added:
+                        st.success("Saved. You can now manage it in your shortlist.")
+                    else:
+                        st.info("This opportunity is already in your shortlist.")
+                    st.rerun()
+                except Exception as exc:
+                    st.error(f"Could not save this opportunity: {exc}")
+        with detail_b:
+            if st.button("Go to application tracker →", use_container_width=True):
+                st.session_state["nav_target"] = "Application tracker"
+                st.rerun()
+
 # ---------- Saved opportunities ----------
 elif page == "Saved opportunities":
     st.markdown('<div class="eyebrow">Your shortlist</div>', unsafe_allow_html=True)
@@ -460,6 +543,14 @@ elif page == "Saved opportunities":
         for item in filtered:
             render_opportunity(item, f"saved_{item['id']}")
             st.caption(f"Status: {item.get('status', 'Saved')} · Added {item.get('created_at', '')}")
+            remove_col, _ = st.columns([1, 4])
+            with remove_col:
+                if st.button("Remove from shortlist", key=f"remove_saved_{item['id']}"):
+                    if delete_opportunity(item["id"]):
+                        st.success("Removed from your shortlist and tracker.")
+                        st.rerun()
+                    else:
+                        st.warning("This opportunity was already removed.")
 
 # ---------- Application tracker ----------
 elif page == "Application tracker":
@@ -575,9 +666,10 @@ elif page == "Career companion":
 
 # ---------- My profile ----------
 elif page == "My profile":
-    st.markdown('<div class="eyebrow">Your foundation</div>', unsafe_allow_html=True)
-    st.title("Help ELARIS understand you.")
-    st.markdown('<div class="section-intro">Your profile makes opportunity discovery and career guidance more relevant. Information is stored in your local ELARIS database.</div>', unsafe_allow_html=True)
+    st.markdown('<div class="eyebrow">Personalise your workspace · Step 1</div>', unsafe_allow_html=True)
+    st.title("Build your career profile.")
+    st.markdown('<div class="section-intro">Tell ELARIS where you are now and what you want to work towards. Your profile is saved locally and reused across Discover, the dashboard and Career Companion. You can change it any time.</div>', unsafe_allow_html=True)
+    st.info("You can save a partial profile and come back later. Only add details you are comfortable sharing.")
     with st.form("profile_form"):
         name = st.text_input("Name (optional)", value=profile.get("name", ""))
         col1, col2 = st.columns(2)
