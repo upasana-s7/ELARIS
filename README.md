@@ -23,7 +23,7 @@ The repository includes the Streamlit application, Gemini-based planning and eva
 
 The Olostep adapter uses the documented `POST /v1/searches` endpoint to discover links and `POST /v1/scrapes` to extract Markdown from a shortlist. Search is limited to five results per query and page extraction to three results per query to keep usage controlled. A successful scrape means page text was retrieved; it does not guarantee that every opportunity claim is true or current. ELARIS therefore displays verification status and unknown details for human review.
 
-The integration has been committed to the repository, but it still needs to be run with your private API keys and tested against your account.
+The repository includes an in-app **Test API connections** action. It makes a small live Gemini request and one Olostep Search request (5 Olostep credits; it does not scrape a page). A successful connection test confirms authentication and basic endpoint access, but a full research run is still needed to validate the complete workflow against your account.
 
 ## Technology
 
@@ -125,7 +125,7 @@ Missing facts remain `Unknown`; they are not silently inferred. Only absolute HT
 - [x] Explicit approval flow and expanded opportunity details
 - [x] Initial unit tests for URL validation and normalization
 - [x] Olostep search and page-extraction adapter
-- [ ] Run live API tests with private keys
+- [x] Add in-app live Gemini and Olostep connection checks\n- [ ] Run live API tests with private keys
 - [ ] Add workflow tests for duplicates, missing data, and provider failures
 - [ ] Prepare a recorded end-to-end demo
 
