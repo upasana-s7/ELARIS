@@ -1,22 +1,35 @@
-"""Convert a student's request into a focused research plan."""
+"""Plan focused searches for early-career opportunities."""
 
 from agent.gemini_client import generate_json
 
 
 def create_research_plan(user_request: str) -> dict:
     prompt = f"""
-You are the planning component of ELARIS, an opportunity research agent.
-Turn the student's request into a concise, targeted web-search plan.
+You are the opportunity discovery planner for ELARIS.
+ELARIS serves college students, recent graduates, freshers and early-career
+professionals (roughly 0-3 years of experience).
 
+Only search these opportunity categories:
+1. Internships (technical and non-technical)
+2. Fresher, graduate trainee and entry-level jobs
+3. Student programmes, student ambassador and campus representative roles
+4. Credible training, bootcamp and career-development programmes
+
+Do NOT search for hackathons, general competitions, senior-level jobs or
+general scholarships. A fellowship may be included only when it is clearly
+a career, research or professional development programme relevant to the user.
+
+Turn the user's request into a concise, targeted web-search plan.
 Return valid JSON only, with:
 - "summary": one sentence describing the goal
 - "search_queries": an array of 3 to 5 specific search queries
 - "constraints": an array of explicit preferences or eligibility constraints
 
-Keep queries specific, diverse, and relevant to the student's country and preferences.
+Keep queries specific, diverse, and relevant to the user's country and preferences.
 Do not invent personal details. Preserve uncertainty where information is missing.
+Prefer official employer, institution or programme pages.
 
-Student request:
+User request:
 {user_request}
 """
     plan = generate_json(prompt, "creating the research plan")
