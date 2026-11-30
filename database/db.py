@@ -1,4 +1,4 @@
-"""SQLite persistence for opportunities explicitly approved by the student."""
+"""SQLite persistence for ELARIS profiles, approved opportunities and application progress."""
 
 import json
 import sqlite3
@@ -14,7 +14,7 @@ def get_connection() -> sqlite3.Connection:
 
 
 def initialize_database() -> None:
-    """Create the table and safely add fields to databases from earlier versions."""
+    """Create tables and migrate earlier ELARIS databases safely."""
     columns = {
         "opportunity_type": "TEXT",
         "work_mode": "TEXT",
@@ -26,6 +26,11 @@ def initialize_database() -> None:
         "source_evidence": "TEXT",
         "approved_at": "TIMESTAMP",
         "updated_at": "TIMESTAMP",
+        "application_date": "TEXT",
+        "interview_date": "TEXT",
+        "next_action": "TEXT",
+        "notes": "TEXT",
+        "resume_version": "TEXT",
     }
     with get_connection() as connection:
         connection.execute(
@@ -50,13 +55,21 @@ def initialize_database() -> None:
         }
         for name, definition in columns.items():
             if name not in existing:
-                connection.execute(
-                    f"ALTER TABLE opportunities ADD COLUMN {name} {definition}"
-                )
+                connection.execute(f"ALTER TABLE opportunities ADD COLUMN {name} {definition}")
+
+        connection.execute(
+            """
+            CREATE TABLE IF NOT EXISTS user_profile (
+                id INTEGER PRIMARY KEY CHECK (id = 1),
+                data TEXT NOT NULL,
+                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+            """
+        )
 
 
 def save_opportunity(opportunity: dict) -> bool:
-    """Save an approved opportunity. Returns False when its URL already exists."""
+    """Save an explicitly approved opportunity. Returns False for a duplicate URL."""
     item = normalize_opportunity(opportunity)
     with get_connection() as connection:
         cursor = connection.execute(
@@ -71,20 +84,11 @@ def save_opportunity(opportunity: dict) -> bool:
                     CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
             """,
             (
-                item["title"],
-                item["organization"],
-                item["opportunity_type"],
-                item["location"],
-                item["work_mode"],
-                item["eligibility"],
-                json.dumps(item["skills"], ensure_ascii=False),
-                item["compensation"],
-                item["deadline"],
-                item["source_url"],
-                item["source_evidence"],
-                item["verification_status"],
-                item["fit_score"],
-                item["fit_reason"],
+                item["title"], item["organization"], item["opportunity_type"],
+                item["location"], item["work_mode"], item["eligibility"],
+                json.dumps(item["skills"], ensure_ascii=False), item["compensation"],
+                item["deadline"], item["source_url"], item["source_evidence"],
+                item["verification_status"], item["fit_score"], item["fit_reason"],
                 json.dumps(item["unknowns"], ensure_ascii=False),
             ),
         )
@@ -93,9 +97,7 @@ def save_opportunity(opportunity: dict) -> bool:
 
 def get_saved_opportunities() -> list[dict]:
     with get_connection() as connection:
-        rows = connection.execute(
-            "SELECT * FROM opportunities ORDER BY created_at DESC"
-        ).fetchall()
+        rows = connection.execute("SELECT * FROM opportunities ORDER BY created_at DESC").fetchall()
     results = []
     for row in rows:
         item = dict(row)
@@ -106,3 +108,53 @@ def get_saved_opportunities() -> list[dict]:
                 item[field] = []
         results.append(item)
     return results
+
+
+def update_opportunity_tracking(opportunity_id: int, *, status: str,
+                                application_date: str = "", interview_date: str = "",
+                                next_action: str = "", notes: str = "",
+                                resume_version: str = "") -> None:
+    """Update user-managed application progress for one saved opportunity."""
+    allowed = {
+        "Saved", "Interested", "Preparing", "Ready to apply", "Applied",
+        "Assessment", "Interview", "Selected", "Rejected", "Withdrawn", "Expired",
+    }
+    if status not in allowed:
+        raise ValueError("Unsupported application status.")
+    with get_connection() as connection:
+        connection.execute(
+            """
+            UPDATE opportunities
+            SET status = ?, application_date = ?, interview_date = ?,
+                next_action = ?, notes = ?, resume_version = ?,
+                updated_at = CURRENT_TIMESTAMP
+            WHERE id = ?
+            """,
+            (status, application_date, interview_date, next_action, notes, resume_version, int(opportunity_id)),
+        )
+
+
+def get_profile() -> dict:
+    with get_connection() as connection:
+        row = connection.execute("SELECT data FROM user_profile WHERE id = 1").fetchone()
+    if not row:
+        return {}
+    try:
+        data = json.loads(row["data"])
+        return data if isinstance(data, dict) else {}
+    except (TypeError, json.JSONDecodeError):
+        return {}
+
+
+def save_profile(profile: dict) -> None:
+    """Persist the single local user profile; no external service is called."""
+    payload = json.dumps(profile, ensure_ascii=False)
+    with get_connection() as connection:
+        connection.execute(
+            """
+            INSERT INTO user_profile (id, data, updated_at)
+            VALUES (1, ?, CURRENT_TIMESTAMP)
+            ON CONFLICT(id) DO UPDATE SET data = excluded.data, updated_at = CURRENT_TIMESTAMP
+            """,
+            (payload,),
+        )
