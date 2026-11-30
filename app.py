@@ -359,7 +359,11 @@ if page == "Overview":
     c4.metric("Active shortlist", active_count)
 
     profile_fields = ["education", "field", "experience", "location", "work_mode", "interests", "target_role"]
-    completed_profile = sum(1 for field in profile_fields if profile.get(field))
+    stored_profile = get_profile()
+    completed_profile = sum(
+        1 for field in profile_fields
+        if stored_profile.get(field) not in (None, "", [], {})
+    )
     profile_progress = round(completed_profile / len(profile_fields) * 100)
     st.markdown("### Your setup")
     setup_left, setup_right = st.columns([4, 1], vertical_alignment="center")
@@ -435,7 +439,18 @@ elif page == "Discover":
         elif missing_api_keys():
             st.error("Search needs the Gemini and Olostep API keys. We can test and finish the API setup later; the rest of the workspace is usable now.")
         else:
-            enriched = f"{request.strip()}\nOpportunity category: {category}. Exclude hackathons, general competitions, general scholarships and senior roles."
+            filter_context = (
+                f"Structured filters selected by the user: category={category}; "
+                f"location={location}; experience={experience}; "
+                f"work_mode={', '.join(work_mode) if work_mode else 'Any'}; "
+                f"compensation={compensation}; target career={profile.get('target_role', 'Not specified')}; "
+                f"interests={', '.join(profile.get('interests', [])) or 'Not specified'}."
+            )
+            enriched = (
+                f"{request.strip()}\n{filter_context}\n"
+                "Exclude hackathons, general competitions, general scholarships and senior roles. "
+                "Respect the structured filters as constraints; do not silently ignore them."
+            )
             try:
                 with st.spinner("ELARIS is planning searches, inspecting sources and evaluating fit..."):
                     result = run_research(enriched)
@@ -514,6 +529,13 @@ elif page == "Opportunity details":
             elif st.button("Save to my shortlist", type="primary", use_container_width=True):
                 try:
                     added = save_opportunity(item)
+                    saved_match = next(
+                        (saved for saved in get_saved_opportunities()
+                         if saved.get("source_url") == item.get("source_url")),
+                        None,
+                    )
+                    if saved_match:
+                        st.session_state["selected_opportunity"] = saved_match
                     if added:
                         st.success("Saved. You can now manage it in your shortlist.")
                     else:
@@ -578,16 +600,26 @@ elif page == "Application tracker":
                     notes = st.text_area("Notes", value=item.get("notes") or "", height=85)
                     submitted = st.form_submit_button("Update progress", type="primary")
                     if submitted:
-                        try:
-                            update_opportunity_tracking(
-                                item["id"], status=status, application_date=app_date.strip(),
-                                interview_date=interview_date.strip(), next_action=next_action.strip(),
-                                notes=notes.strip(), resume_version=resume_version.strip(),
-                            )
-                            st.success("Application progress updated.")
-                            st.rerun()
-                        except Exception as exc:
-                            st.error(f"Could not update progress: {exc}")
+                        invalid_dates = []
+                        for label, value in (("Date applied", app_date.strip()), ("Interview / assessment date", interview_date.strip())):
+                            if value:
+                                try:
+                                    datetime.strptime(value, "%Y-%m-%d")
+                                except ValueError:
+                                    invalid_dates.append(label)
+                        if invalid_dates:
+                            st.error("Use YYYY-MM-DD for: " + ", ".join(invalid_dates) + ".")
+                        else:
+                            try:
+                                update_opportunity_tracking(
+                                    item["id"], status=status, application_date=app_date.strip(),
+                                    interview_date=interview_date.strip(), next_action=next_action.strip(),
+                                    notes=notes.strip(), resume_version=resume_version.strip(),
+                                )
+                                st.success("Application progress updated.")
+                                st.rerun()
+                            except Exception as exc:
+                                st.error(f"Could not update progress: {exc}")
                 if item.get("next_action"):
                     st.info("Next action: " + item["next_action"])
 
