@@ -5,7 +5,7 @@ from html import escape
 
 import streamlit as st
 
-from config import missing_api_keys
+from config import missing_api_keys, GEMINI_MODEL
 from agent.gemini_client import check_gemini_connection
 from tools.web_search import check_olostep_connection
 from database.db import (
@@ -142,6 +142,92 @@ st.markdown(
     .step-card { border:1px solid var(--line);border-radius:15px;background:#fff;padding:15px 16px;height:100%; }
     .step-num { color:#315ee8;font-family:'Manrope',sans-serif;font-size:.75rem;font-weight:800;letter-spacing:.1em; }
     .small-note { color:#8994a3;font-size:.78rem;line-height:1.5; }
+    
+    /* ---------- ELARIS visual polish ---------- */
+    .stApp {
+      background:
+        radial-gradient(ellipse at 8% 0%, rgba(219,231,255,.42), transparent 32rem),
+        radial-gradient(ellipse at 96% 12%, rgba(221,244,237,.38), transparent 28rem),
+        var(--paper);
+    }
+    .block-container { max-width:1360px; padding-top:1.35rem; }
+    .topbar-brand { padding:10px 0 20px; }
+    .topbar-brand .brand-symbol {
+      background:linear-gradient(145deg,#315ee8 0%,#6c83ed 100%);
+      box-shadow:0 7px 18px rgba(49,94,232,.2);
+    }
+    .topbar-brand .brand-word { letter-spacing:.16em; }
+    .topbar-promise { font-size:.82rem; }
+    .workspace-rule { margin-bottom:1.45rem; }
+    .journey-strip { gap:9px; margin-bottom:1.45rem; }
+    .journey-step { padding:8px 13px; font-size:.75rem; }
+    .journey-step.active { box-shadow:0 3px 10px rgba(49,94,232,.08); }
+    .hero {
+      background:linear-gradient(112deg,#fff 0%,#fff 62%,#f0f4ff 100%);
+      border-color:#e2e7f0;
+      box-shadow:0 10px 32px rgba(30,48,78,.045);
+      padding:2.25rem 2.35rem;
+    }
+    .hero:after { color:#e9eeff; right:4%; top:2%; font-size:9rem; }
+    .hero-title { max-width:690px; font-size:clamp(2.15rem,4vw,3.15rem); }
+    .hero-copy { max-width:690px; }
+    .tag { background:#f3f6ff; border-color:#e0e7ff; }
+    .section-intro { margin-top:-.2rem; margin-bottom:1.25rem; }
+    [data-testid="stMetric"] {
+      min-height:112px; display:flex; flex-direction:column; justify-content:center;
+      box-shadow:0 5px 18px rgba(28,43,68,.035);
+      transition:transform .16s ease,box-shadow .16s ease;
+    }
+    [data-testid="stMetric"]:hover {
+      transform:translateY(-2px); box-shadow:0 9px 22px rgba(28,43,68,.07);
+    }
+    [data-testid="stMetricLabel"] p { font-size:.82rem!important; font-weight:600!important; }
+    [data-testid="stMetricValue"] { font-size:1.85rem!important; }
+    [data-testid="stVerticalBlockBorderWrapper"] {
+      box-shadow:0 4px 16px rgba(28,43,68,.035);
+      transition:border-color .16s ease,box-shadow .16s ease;
+    }
+    [data-testid="stVerticalBlockBorderWrapper"]:hover {
+      border-color:#d6deef!important; box-shadow:0 7px 22px rgba(28,43,68,.055);
+    }
+    .opportunity-title { line-height:1.4; margin-bottom:3px; }
+    .score-number { line-height:1.15; }
+    .kicker { margin-bottom:4px; }
+    .stButton>button,.stLinkButton>a {
+      min-height:2.7rem; padding:.55rem 1rem; box-shadow:0 2px 5px rgba(28,43,68,.025);
+    }
+    .stButton>button:focus-visible,.stLinkButton>a:focus-visible {
+      outline:3px solid rgba(49,94,232,.22); outline-offset:2px;
+    }
+    .stButton>button[kind="primary"] {
+      box-shadow:0 5px 13px rgba(49,94,232,.16);
+    }
+    [data-testid="stTextInput"] input:focus,
+    [data-testid="stTextArea"] textarea:focus {
+      border-color:#8298f1!important; box-shadow:0 0 0 3px rgba(49,94,232,.09)!important;
+    }
+    [data-testid="stSelectbox"]>div>div,
+    [data-testid="stMultiSelect"]>div>div { min-height:2.65rem; }
+    [data-testid="stExpander"] {
+      border-color:#e4e8ef; box-shadow:0 2px 8px rgba(28,43,68,.025);
+    }
+    [data-testid="stExpander"] summary { font-weight:650; }
+    [data-testid="stProgress"] { margin-top:.25rem; }
+    [data-testid="stProgress"]>div { background:#e8edf5; border-radius:99px; }
+    [data-testid="stProgress"]>div>div { border-radius:99px; }
+    .setup-banner { box-shadow:0 4px 15px rgba(49,94,232,.045); }
+    .step-card { box-shadow:0 3px 12px rgba(28,43,68,.025); }
+    [data-testid="stSidebar"] .stButton>button { width:100%; }
+    @media (max-width:760px) {
+      .block-container { padding-top:1rem; }
+      .hero { padding:1.55rem 1.3rem; border-radius:18px; }
+      .hero:after { font-size:5rem; right:2%; top:5%; }
+      .hero-title { font-size:2.15rem; }
+      [data-testid="stMetric"] { min-height:96px; padding:12px; }
+      [data-testid="stMetricValue"] { font-size:1.5rem!important; }
+      .journey-step { padding:7px 10px; }
+    }
+
     </style>
     """,
     unsafe_allow_html=True,
@@ -308,7 +394,8 @@ with st.sidebar:
         missing = missing_api_keys()
         if missing:
             st.warning("Missing configuration: " + ", ".join(missing))
-        st.caption("Manual checks only. No API test runs automatically.")
+        st.caption(f"Configured Gemini model: {GEMINI_MODEL}")
+        st.caption("Gemini check sends one small request. No API test runs automatically.")
         if st.button("Test Gemini connection", use_container_width=True, disabled="GEMINI_API_KEY" in missing):
             try:
                 st.success(check_gemini_connection())
