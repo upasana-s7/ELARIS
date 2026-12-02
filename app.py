@@ -30,15 +30,7 @@ initialize_database()
 
 # ---------- Product language and design ----------
 # Navigation follows the user's journey rather than the order in which pages were built.
-NAV = [
-    "Overview",
-    "Discover",
-    "Career companion",
-    "Opportunity details",
-    "Saved opportunities",
-    "Application tracker",
-    "My profile",
-]
+NAV = ["Overview", "Discover", "Career Companion", "My Opportunities", "My Profile"]
 CATEGORIES = [
     "Internships",
     "Entry-level jobs",
@@ -64,414 +56,55 @@ st.markdown(
     """
     <style>
     @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap');
-    :root {
-      --ink:#17243a; --muted:#718096; --paper:#f7f7f3; --white:#ffffff;
-      --line:#e6e9ee; --blue:#315ee8; --blue-soft:#edf1ff; --mint:#dff4ed;
-    }
-    html, body, [class*="css"] { font-family:'DM Sans',sans-serif; }
-    .stApp { background:var(--paper); color:var(--ink); }
-    [data-testid="stHeader"] { background:rgba(247,247,243,.92); }
-    [data-testid="stSidebar"] { background:#fff; border-right:1px solid var(--line); }
-    [data-testid="stSidebar"] > div { padding-top:1.1rem; }
-    .block-container { max-width:1440px; padding-top:1.7rem; padding-bottom:4rem; }
-    h1,h2,h3 { font-family:'Manrope',sans-serif!important; color:var(--ink)!important; letter-spacing:-.045em!important; }
-    h1 { font-size:2.65rem!important; font-weight:800!important; line-height:1.08!important; }
-    h2 { font-size:1.65rem!important; font-weight:750!important; }
-    h3 { font-size:1.12rem!important; font-weight:700!important; }
-    p, label, li { color:#46546a; }
-    [data-testid="stMetric"] { background:#fff; border:1px solid var(--line); border-radius:16px; padding:15px 17px; box-shadow:0 3px 14px rgba(28,43,68,.035); }
-    [data-testid="stMetricLabel"] { color:var(--muted)!important; }
-    [data-testid="stMetricValue"] { color:var(--ink)!important; font-family:'Manrope',sans-serif; }
-    [data-testid="stTextInput"] input,[data-testid="stTextArea"] textarea,[data-testid="stSelectbox"]>div>div,[data-testid="stMultiSelect"]>div>div {
-      background:#fff!important; border:1px solid #dce2eb!important; border-radius:11px!important; color:var(--ink)!important;
-    }
-    .stButton>button,.stLinkButton>a { border-radius:11px; border:1px solid #d9dfeb; background:#fff; color:#263650; font-weight:650; min-height:2.55rem; transition:all .18s ease; }
-    .stButton>button:hover,.stLinkButton>a:hover { border-color:var(--blue); color:var(--blue); }
-    .stButton>button[kind="primary"] { background:var(--blue); border-color:var(--blue); color:#fff; }
-    .stButton>button[kind="primary"]:hover { background:#244ed0; color:#fff; }
-    [data-testid="stVerticalBlockBorderWrapper"] { background:#fff; border:1px solid var(--line)!important; border-radius:17px!important; }
-    [data-testid="stExpander"] { background:#fff; border:1px solid var(--line); border-radius:13px; }
-    [data-testid="stTabs"] button[aria-selected="true"] { color:var(--blue); }
-    [data-testid="stProgress"]>div>div { background:var(--blue); }
-    hr { border-color:var(--line); }
-    .topbar-brand { display:flex;align-items:center;gap:12px;padding:8px 0 17px; }
-    .topbar-brand .brand-symbol { width:44px;height:44px;flex:0 0 44px;border-radius:14px; }
-    .topbar-brand .brand-word { font-size:22px; }
-    .topbar-brand .brand-caption { font-size:9px; }
-    .topbar-divider { width:1px;height:34px;background:var(--line);margin:0 8px 0 14px; }
-    .topbar-promise { color:#7c8798;font-size:.83rem;letter-spacing:.01em; }
-    .workspace-rule { height:1px;background:var(--line);margin:0 0 1.7rem; }
-    /* The primary workspace navigation is the only radio group styled as tabs. */
-    [data-testid="stRadio"] div[role="radiogroup"] { gap:.35rem!important;flex-wrap:wrap!important; }
-    [data-testid="stRadio"] div[role="radiogroup"] label { border:1px solid transparent;border-radius:10px;padding:8px 13px!important;background:transparent;transition:all .16s ease; }
-    [data-testid="stRadio"] div[role="radiogroup"] label:hover { background:#fff;border-color:var(--line); }
-    [data-testid="stRadio"] div[role="radiogroup"] label:has(input:checked) { background:var(--blue-soft);border-color:#dbe3ff;color:var(--blue)!important;font-weight:700; }
-    [data-testid="stRadio"] div[role="radiogroup"] label p { font-size:.88rem!important;font-weight:600!important;white-space:nowrap; }
-    [data-testid="stSidebar"] { background:#fff;border-right:1px solid var(--line); }
-    [data-testid="stSidebar"] .brand-row { padding-bottom:14px; }
-    .journey-strip { display:flex;gap:8px;flex-wrap:wrap;margin:-.35rem 0 1.25rem; }
-    .journey-step { display:inline-flex;align-items:center;gap:7px;padding:7px 11px;border:1px solid var(--line);border-radius:999px;background:#fff;color:#748095;font-size:.76rem;font-weight:650; }
-    .journey-step.active { background:var(--blue-soft);border-color:#dbe3ff;color:var(--blue); }
-    .setup-banner { display:flex;align-items:center;justify-content:space-between;gap:18px;background:#fff;border:1px solid #dbe3ff;border-radius:16px;padding:16px 18px;margin:0 0 1.2rem; }
-    .setup-banner strong { color:var(--ink); }
-    .setup-banner p { margin:4px 0 0;color:#718096;font-size:.9rem; }
-    @media (max-width: 760px) {
-      .topbar-promise,.topbar-divider { display:none; }
-      .block-container { padding-left:1rem;padding-right:1rem; }
-      [data-testid="stRadio"] div[role="radiogroup"] label { padding:6px 9px!important; }
-      [data-testid="stRadio"] div[role="radiogroup"] label p { font-size:.78rem!important; }
-      .setup-banner { align-items:flex-start;flex-direction:column; }
-    }
-    .brand-row { display:flex; align-items:center; gap:11px; padding:5px 2px 20px; }
-    .brand-symbol { width:42px;height:42px;flex:0 0 42px;display:flex;align-items:center;justify-content:center;border-radius:13px;background:#315ee8;color:white;font-size:23px;font-weight:800;line-height:1; }
-    .brand-word { font-family:'Manrope',sans-serif;font-size:21px;line-height:1.05;font-weight:800;letter-spacing:.13em;color:#17243a; }
-    .brand-caption { color:#8390a2;font-size:9px;letter-spacing:.16em;text-transform:uppercase;margin-top:5px; }
-    .eyebrow { color:var(--blue);font-size:.7rem;font-weight:800;letter-spacing:.16em;text-transform:uppercase; }
-    .hero { background:#fff;border:1px solid var(--line);border-radius:23px;padding:2rem 2.1rem;margin-bottom:1.25rem;position:relative;overflow:hidden; }
-    .hero:after { content:'✳';position:absolute;right:5%;top:7%;font-size:8rem;line-height:1;color:#f0f3ff;z-index:0; }
-    .hero-inner { position:relative;z-index:1;max-width:760px; }
-    .hero-title { font-family:'Manrope',sans-serif;font-size:2.75rem;line-height:1.08;font-weight:800;letter-spacing:-.055em;color:#17243a;margin:.45rem 0 .7rem; }
-    .hero-copy { font-size:1.02rem;line-height:1.7;color:#69778b;max-width:670px; }
-    .tag { display:inline-block;border:1px solid #dce4ff;background:#f2f5ff;color:#3154c9;border-radius:100px;padding:6px 11px;font-size:.72rem;font-weight:700;margin:4px 5px 0 0; }
-    .kicker { color:#8a95a5;font-size:.69rem;font-weight:800;letter-spacing:.15em;text-transform:uppercase; }
-    .muted { color:#78869a; }
-    .section-intro { color:#6d7b8e;max-width:760px;line-height:1.65; }
-    .opportunity-title { font-family:'Manrope',sans-serif;font-weight:750;font-size:1.15rem;color:#17243a; }
-    .score-number { font-family:'Manrope',sans-serif;font-size:1.8rem;font-weight:800;color:#315ee8; }
-    .status-pill { display:inline-block;border-radius:100px;background:#eef2ff;color:#3154c9;padding:5px 10px;font-size:.72rem;font-weight:700; }
-    .step-card { border:1px solid var(--line);border-radius:15px;background:#fff;padding:15px 16px;height:100%; }
-    .step-num { color:#315ee8;font-family:'Manrope',sans-serif;font-size:.75rem;font-weight:800;letter-spacing:.1em; }
-    .small-note { color:#8994a3;font-size:.78rem;line-height:1.5; }
-    
-    /* ---------- ELARIS visual polish ---------- */
-    .stApp {
-      background:
-        radial-gradient(ellipse at 8% 0%, rgba(219,231,255,.42), transparent 32rem),
-        radial-gradient(ellipse at 96% 12%, rgba(221,244,237,.38), transparent 28rem),
-        var(--paper);
-    }
-    .block-container { max-width:1360px; padding-top:1.35rem; }
-    .topbar-brand { padding:10px 0 20px; }
-    .topbar-brand .brand-symbol {
-      background:linear-gradient(145deg,#315ee8 0%,#6c83ed 100%);
-      box-shadow:0 7px 18px rgba(49,94,232,.2);
-    }
-    .topbar-brand .brand-word { letter-spacing:.16em; }
-    .topbar-promise { font-size:.82rem; }
-    .workspace-rule { margin-bottom:1.45rem; }
-    .journey-strip { gap:9px; margin-bottom:1.45rem; }
-    .journey-step { padding:8px 13px; font-size:.75rem; }
-    .journey-step.active { box-shadow:0 3px 10px rgba(49,94,232,.08); }
-    .hero {
-      background:linear-gradient(112deg,#fff 0%,#fff 62%,#f0f4ff 100%);
-      border-color:#e2e7f0;
-      box-shadow:0 10px 32px rgba(30,48,78,.045);
-      padding:2.25rem 2.35rem;
-    }
-    .hero:after { color:#e9eeff; right:4%; top:2%; font-size:9rem; }
-    .hero-title { max-width:690px; font-size:clamp(2.15rem,4vw,3.15rem); }
-    .hero-copy { max-width:690px; }
-    .tag { background:#f3f6ff; border-color:#e0e7ff; }
-    .section-intro { margin-top:-.2rem; margin-bottom:1.25rem; }
-    [data-testid="stMetric"] {
-      min-height:112px; display:flex; flex-direction:column; justify-content:center;
-      box-shadow:0 5px 18px rgba(28,43,68,.035);
-      transition:transform .16s ease,box-shadow .16s ease;
-    }
-    [data-testid="stMetric"]:hover {
-      transform:translateY(-2px); box-shadow:0 9px 22px rgba(28,43,68,.07);
-    }
-    [data-testid="stMetricLabel"] p { font-size:.82rem!important; font-weight:600!important; }
-    [data-testid="stMetricValue"] { font-size:1.85rem!important; }
-    [data-testid="stVerticalBlockBorderWrapper"] {
-      box-shadow:0 4px 16px rgba(28,43,68,.035);
-      transition:border-color .16s ease,box-shadow .16s ease;
-    }
-    [data-testid="stVerticalBlockBorderWrapper"]:hover {
-      border-color:#d6deef!important; box-shadow:0 7px 22px rgba(28,43,68,.055);
-    }
-    .opportunity-title { line-height:1.4; margin-bottom:3px; }
-    .score-number { line-height:1.15; }
-    .kicker { margin-bottom:4px; }
-    .stButton>button,.stLinkButton>a {
-      min-height:2.7rem; padding:.55rem 1rem; box-shadow:0 2px 5px rgba(28,43,68,.025);
-    }
-    .stButton>button:focus-visible,.stLinkButton>a:focus-visible {
-      outline:3px solid rgba(49,94,232,.22); outline-offset:2px;
-    }
-    .stButton>button[kind="primary"] {
-      box-shadow:0 5px 13px rgba(49,94,232,.16);
-    }
-    [data-testid="stTextInput"] input:focus,
-    [data-testid="stTextArea"] textarea:focus {
-      border-color:#8298f1!important; box-shadow:0 0 0 3px rgba(49,94,232,.09)!important;
-    }
-    [data-testid="stSelectbox"]>div>div,
-    [data-testid="stMultiSelect"]>div>div { min-height:2.65rem; }
-    [data-testid="stExpander"] {
-      border-color:#e4e8ef; box-shadow:0 2px 8px rgba(28,43,68,.025);
-    }
-    [data-testid="stExpander"] summary { font-weight:650; }
-    [data-testid="stProgress"] { margin-top:.25rem; }
-    [data-testid="stProgress"]>div { background:#e8edf5; border-radius:99px; }
-    [data-testid="stProgress"]>div>div { border-radius:99px; }
-    .setup-banner { box-shadow:0 4px 15px rgba(49,94,232,.045); }
-    .step-card { box-shadow:0 3px 12px rgba(28,43,68,.025); }
-    [data-testid="stSidebar"] .stButton>button { width:100%; }
-    @media (max-width:760px) {
-      .block-container { padding-top:1rem; }
-      .hero { padding:1.55rem 1.3rem; border-radius:18px; }
-      .hero:after { font-size:5rem; right:2%; top:5%; }
-      .hero-title { font-size:2.15rem; }
-      [data-testid="stMetric"] { min-height:96px; padding:12px; }
-      [data-testid="stMetricValue"] { font-size:1.5rem!important; }
-      .journey-step { padding:7px 10px; }
-    }
-
-    
-    /* ---------- Website-style ELARIS shell ---------- */
-    .block-container { max-width:1280px; padding-top:1.15rem; }
-    .topbar-brand {
-      background:rgba(255,255,255,.88); border:1px solid #e5eaf2;
-      border-radius:18px; padding:13px 18px; margin:0 0 14px;
-      box-shadow:0 5px 22px rgba(26,43,72,.045);
-      backdrop-filter:blur(12px);
-    }
-    .topbar-brand .brand-symbol {
-      width:46px;height:46px;flex:0 0 46px;border-radius:15px;
-      background:linear-gradient(145deg,#2448c8,#7188f2);
-      box-shadow:0 7px 18px rgba(49,94,232,.2);
-    }
-    .topbar-brand .brand-word { font-size:21px; letter-spacing:.17em; }
-    .topbar-brand .brand-caption { font-size:9px; }
-    .topbar-divider { margin-left:15px; margin-right:12px; }
-    .topbar-promise { font-size:.82rem; color:#65748b; }
-    .workspace-rule { display:none; }
-    [data-testid="stRadio"] {
-      background:rgba(255,255,255,.9); border:1px solid #e5eaf2;
-      border-radius:15px; padding:7px 9px; margin:0 0 15px;
-      box-shadow:0 4px 16px rgba(26,43,72,.035);
-    }
-    [data-testid="stRadio"] div[role="radiogroup"] {
-      display:flex; gap:5px!important; flex-wrap:wrap!important; align-items:center;
-    }
-    [data-testid="stRadio"] div[role="radiogroup"] label {
-      display:flex!important; align-items:center; border:1px solid transparent;
-      border-radius:10px; padding:9px 13px!important;
-      background:transparent; transition:all .18s ease; margin:0!important;
-    }
-    /* Hide Streamlit's native radio indicator: navigation should read as tabs, not form controls. */
-    [data-testid="stRadio"] label[data-baseweb="radio"] > div:first-child,
-    [data-testid="stRadio"] label[data-baseweb="radio"] > div:first-child svg {
-      display:none!important; width:0!important; min-width:0!important; margin:0!important;
-    }
-    [data-testid="stRadio"] label[data-baseweb="radio"] > div:last-child { padding-left:0!important; }
-    .stButton>button[kind="primary"],.stButton>button[kind="primary"] p { color:#fff!important; }
-    [data-testid="stRadio"] div[role="radiogroup"] label:hover {
-      background:#f5f7fc; border-color:#e8edf5;
-    }
-    [data-testid="stRadio"] div[role="radiogroup"] label:has(input:checked) {
-      background:#edf1ff; border-color:#dbe3ff; color:#3154c9!important;
-      box-shadow:inset 0 0 0 1px rgba(49,94,232,.025);
-    }
-    [data-testid="stRadio"] div[role="radiogroup"] label p {
-      font-size:.84rem!important; font-weight:650!important; white-space:nowrap;
-    }
-    .journey-strip { margin:0 0 1.25rem; gap:8px; }
-    .journey-step { background:rgba(255,255,255,.75); }
-    .hero {
-      color:#fff; border:0; border-radius:25px; padding:2.25rem 2.4rem;
-      background:
-        radial-gradient(circle at 84% 18%,rgba(128,151,255,.3),transparent 16rem),
-        linear-gradient(115deg,#14264a 0%,#203c78 58%,#3154a6 100%);
-      box-shadow:0 18px 42px rgba(24,45,91,.16);
-      margin:0 0 1.35rem;
-    }
-    .hero:after { content:""; display:none; }
-    .hero-grid { display:grid; grid-template-columns:minmax(0,1.45fr) minmax(250px,.8fr); gap:34px; align-items:center; }
-    .hero .eyebrow { color:#aebfff; letter-spacing:.18em; }
-    .hero-title { color:#fff!important; font-size:clamp(2.2rem,4.2vw,3.35rem); max-width:660px; margin:.55rem 0 .8rem; }
-    .hero-copy { color:#d1dbef; font-size:1rem; line-height:1.75; max-width:650px; }
-    .hero .tag { color:#e4eaff; background:rgba(255,255,255,.1); border-color:rgba(255,255,255,.19); }
-    .hero-journey {
-      padding:19px 19px 16px; border-radius:18px;
-      background:rgba(255,255,255,.095); border:1px solid rgba(255,255,255,.17);
-      box-shadow:inset 0 1px 0 rgba(255,255,255,.08);
-    }
-    .hero-journey-title { color:#fff; font-weight:750; font-size:.9rem; margin-bottom:13px; }
-    .hero-stage { display:flex; align-items:center; gap:11px; padding:9px 0; border-top:1px solid rgba(255,255,255,.12); }
-    .hero-stage:first-of-type { border-top:0; }
-    .hero-stage-num {
-      display:flex; align-items:center; justify-content:center; width:29px;height:29px;
-      border-radius:9px; background:rgba(255,255,255,.13); color:#fff;
-      font-size:.72rem; font-weight:800; flex:0 0 29px;
-    }
-    .hero-stage strong { display:block; color:#fff; font-size:.83rem; }
-    .hero-stage small { display:block; color:#c4d0e8; font-size:.72rem; margin-top:2px; }
-    h1 { font-size:clamp(2rem,3vw,2.55rem)!important; }
-    .section-intro { font-size:.96rem; }
-    [data-testid="stMetric"] { border-radius:17px; min-height:106px; }
-    [data-testid="stVerticalBlockBorderWrapper"] { border-radius:18px!important; }
-    .opportunity-title { font-size:1.13rem; }
-    .stButton>button,.stLinkButton>a { border-radius:10px; }
-    @media(max-width:850px) {
-      .hero-grid { grid-template-columns:1fr; gap:20px; }
-      .hero-journey { max-width:none; }
-    }
-    @media(max-width:650px) {
-      .block-container { padding-left:.85rem; padding-right:.85rem; }
-      .topbar-brand { padding:11px 12px; border-radius:14px; }
-      .topbar-promise,.topbar-divider { display:none; }
-      .hero { padding:1.55rem 1.3rem; border-radius:19px; }
-      .hero-title { font-size:2.25rem; }
-      [data-testid="stRadio"] { padding:6px; }
-      [data-testid="stRadio"] div[role="radiogroup"] label { padding:7px 9px!important; }
-      [data-testid="stRadio"] div[role="radiogroup"] label p { font-size:.76rem!important; }
-    }
-
-
-    /* ---------- Final layout pass: safe space below Streamlit chrome ---------- */
-    [data-testid="stHeader"] {
-      background: transparent !important;
-      height: 3.5rem !important;
-      z-index: 2 !important;
-    }
-    [data-testid="stToolbar"] {
-      background: transparent !important;
-    }
-    section.main > div.block-container {
-      max-width: 1320px !important;
-      padding-top: 4.65rem !important;
-      padding-bottom: 4rem !important;
-      padding-left: clamp(1rem, 3vw, 2.5rem) !important;
-      padding-right: clamp(1rem, 3vw, 2.5rem) !important;
-    }
-    .topbar-brand {
-      box-sizing: border-box;
-      width: 100%;
-      min-height: 82px;
-      display: flex;
-      align-items: center;
-      gap: 13px;
-      padding: 15px 20px !important;
-      margin: 0 0 16px !important;
-      overflow: visible;
-      position: relative;
-      z-index: 1;
-    }
-    .topbar-brand > div:nth-child(2) {
-      min-width: 0;
-      flex: 0 0 auto;
-    }
-    .topbar-brand .brand-word {
-      display: block;
-      line-height: 1.15;
-      color: #17243a !important;
-    }
-    .topbar-brand .brand-caption {
-      display: block;
-      line-height: 1.35;
-      margin-top: 5px;
-      white-space: nowrap;
-    }
-    .topbar-divider {
-      flex: 0 0 1px;
-      height: 36px;
-      margin: 0 5px 0 12px !important;
-    }
-    .topbar-promise {
-      min-width: 0;
-      line-height: 1.45;
-      overflow-wrap: anywhere;
-    }
-    /* Navigation remains a single clean row on desktop and scrolls on small screens. */
-    [data-testid="stRadio"] {
-      width: 100%;
-      box-sizing: border-box;
-      overflow-x: auto;
-      overflow-y: hidden;
-      scrollbar-width: none;
-      -webkit-overflow-scrolling: touch;
-    }
-    [data-testid="stRadio"]::-webkit-scrollbar { display: none; }
-    [data-testid="stRadio"] div[role="radiogroup"] {
-      width: max-content;
-      min-width: 100%;
-      flex-wrap: nowrap !important;
-      white-space: nowrap;
-    }
-    [data-testid="stRadio"] div[role="radiogroup"] label {
-      flex: 0 0 auto;
-      min-height: 40px;
-    }
-    [data-testid="stRadio"] div[role="radiogroup"] label p {
-      line-height: 1.25 !important;
-    }
-    /* Consistent form surfaces and readable focus states. */
-    [data-testid="stForm"] {
-      background: rgba(255,255,255,.72);
-      border: 1px solid #e5eaf2;
-      border-radius: 18px;
-      padding: clamp(14px, 2vw, 24px);
-    }
-    [data-testid="stTextInput"] label,
-    [data-testid="stTextArea"] label,
-    [data-testid="stSelectbox"] label,
-    [data-testid="stMultiSelect"] label,
-    [data-testid="stSlider"] label,
-    [data-testid="stSelectSlider"] label {
-      color: #34435a !important;
-      font-weight: 650 !important;
-    }
-    .stButton > button, .stLinkButton > a {
-      font-weight: 650 !important;
-      transition: transform .16s ease, box-shadow .16s ease, background .16s ease !important;
-    }
-    .stButton > button:hover, .stLinkButton > a:hover {
-      transform: translateY(-1px);
-      box-shadow: 0 6px 16px rgba(28,43,68,.08) !important;
-    }
-    [data-testid="stAlert"] {
-      border-radius: 13px;
-    }
-    .hero-grid { min-width: 0; }
-    .hero-inner, .hero-journey { min-width: 0; }
-    @media (max-width: 760px) {
-      section.main > div.block-container {
-        padding-top: 4.15rem !important;
-        padding-left: .9rem !important;
-        padding-right: .9rem !important;
-      }
-      .topbar-brand {
-        min-height: 72px;
-        padding: 11px 13px !important;
-        gap: 10px;
-        border-radius: 15px;
-      }
-      .topbar-brand .brand-symbol {
-        width: 40px !important;
-        height: 40px !important;
-        flex-basis: 40px !important;
-        border-radius: 12px !important;
-      }
-      .topbar-brand .brand-word { font-size: 19px !important; }
-      .topbar-brand .brand-caption {
-        font-size: 8px !important;
-        letter-spacing: .12em !important;
-      }
-      .topbar-divider, .topbar-promise { display: none !important; }
-      [data-testid="stRadio"] { margin-bottom: 13px !important; }
-      [data-testid="stRadio"] div[role="radiogroup"] label {
-        padding: 7px 10px !important;
-      }
-      .hero-title { overflow-wrap: anywhere; }
-      [data-testid="stForm"] { padding: 13px; }
-    }
-    @media (min-width: 761px) and (max-width: 1050px) {
-      .topbar-promise { font-size: .76rem; }
-      .topbar-divider { margin-left: 5px !important; margin-right: 5px !important; }
-      [data-testid="stRadio"] div[role="radiogroup"] label { padding: 8px 10px !important; }
-    }
+    :root{--ink:#17243a;--muted:#718096;--paper:#f6f7f9;--line:#e5e9f0;--blue:#315ee8;--blue-soft:#edf1ff}
+    html,body,[class*="css"]{font-family:'DM Sans',sans-serif}
+    .stApp{color:var(--ink);background:radial-gradient(ellipse at 8% 0%,rgba(219,231,255,.42),transparent 34rem),radial-gradient(ellipse at 96% 10%,rgba(221,244,237,.32),transparent 28rem),var(--paper)}
+    [data-testid="stHeader"]{height:3.5rem;background:transparent}[data-testid="stToolbar"]{background:transparent}
+    section.main>div.block-container{max-width:1320px;padding:4.45rem clamp(1rem,3vw,2.5rem) 4rem}
+    h1,h2,h3{font-family:'Manrope',sans-serif!important;color:var(--ink)!important;letter-spacing:-.04em!important}
+    h1{font-size:clamp(2rem,3vw,2.65rem)!important;font-weight:800!important;line-height:1.12!important}
+    h2{font-size:1.65rem!important;font-weight:750!important}h3{font-size:1.12rem!important;font-weight:700!important}
+    p,label,li{color:#46546a}
+    .topbar-brand{box-sizing:border-box;width:100%;min-height:82px;display:flex;align-items:center;gap:13px;padding:15px 20px;margin:0 0 15px;border:1px solid #e5eaf2;border-radius:18px;background:rgba(255,255,255,.9);box-shadow:0 5px 22px rgba(26,43,72,.045);position:relative;z-index:1}
+    .brand-symbol{width:46px;height:46px;flex:0 0 46px;display:flex;align-items:center;justify-content:center;border-radius:15px;background:linear-gradient(145deg,#2448c8,#7188f2);color:#fff;font-size:23px;font-weight:800;box-shadow:0 7px 18px rgba(49,94,232,.2)}
+    .brand-word{font-family:'Manrope',sans-serif;font-size:21px;line-height:1.1;font-weight:800;letter-spacing:.17em;color:var(--ink)}
+    .brand-caption{color:#8390a2;font-size:9px;letter-spacing:.15em;text-transform:uppercase;margin-top:5px}
+    .topbar-divider{width:1px;height:36px;flex:0 0 1px;background:var(--line);margin:0 5px 0 12px}
+    .topbar-promise{min-width:0;color:#65748b;font-size:.84rem;line-height:1.45}
+    .workspace-nav{display:flex;gap:7px;align-items:center;flex-wrap:wrap;padding:8px;margin:0 0 24px;border:1px solid #e5eaf2;border-radius:15px;background:rgba(255,255,255,.92);box-shadow:0 4px 16px rgba(26,43,72,.035)}
+    .workspace-nav [data-testid="stButton"]{margin:0}
+    .workspace-nav .stButton>button{min-height:42px;padding:.55rem 1rem;border:1px solid transparent;border-radius:10px;background:transparent;color:#526078;font-weight:650;white-space:nowrap;box-shadow:none}
+    .workspace-nav .stButton>button:hover{background:#f5f7fc;border-color:#e8edf5;color:var(--blue)}
+    .workspace-nav .stButton>button[kind="primary"]{background:var(--blue-soft);border-color:#dbe3ff;color:#3154c9;box-shadow:none}
+    .eyebrow{color:var(--blue);font-size:.7rem;font-weight:800;letter-spacing:.16em;text-transform:uppercase;margin-bottom:7px}
+    .section-intro{color:#6d7b8e;max-width:780px;line-height:1.65;margin-top:-.2rem;margin-bottom:1.25rem}
+    .hero{color:#fff;border:0;border-radius:25px;padding:2.3rem 2.4rem;margin:0 0 1.4rem;background:radial-gradient(circle at 84% 18%,rgba(128,151,255,.3),transparent 16rem),linear-gradient(115deg,#14264a 0%,#203c78 58%,#3154a6 100%);box-shadow:0 18px 42px rgba(24,45,91,.15)}
+    .hero-grid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(240px,.8fr);gap:34px;align-items:center}
+    .hero-inner,.hero-journey{min-width:0}.hero .eyebrow{color:#aebfff;letter-spacing:.18em}
+    .hero-title{color:#fff;font-family:'Manrope',sans-serif;font-size:clamp(2.2rem,4.2vw,3.35rem);font-weight:800;line-height:1.08;letter-spacing:-.055em;max-width:660px;margin:.55rem 0 .8rem}
+    .hero-copy{color:#d1dbef;font-size:1rem;line-height:1.75;max-width:650px}
+    .hero-journey{padding:19px;border-radius:18px;background:rgba(255,255,255,.095);border:1px solid rgba(255,255,255,.17)}
+    .hero-journey-title{color:#fff;font-weight:750;font-size:.9rem;margin-bottom:13px}
+    .hero-stage{display:flex;align-items:center;gap:11px;padding:9px 0;border-top:1px solid rgba(255,255,255,.12)}
+    .hero-stage:first-of-type{border-top:0}.hero-stage-num{display:flex;align-items:center;justify-content:center;width:29px;height:29px;flex:0 0 29px;border-radius:9px;background:rgba(255,255,255,.13);color:#fff;font-size:.72rem;font-weight:800}
+    .hero-stage strong{display:block;color:#fff;font-size:.83rem}.hero-stage small{display:block;color:#c4d0e8;font-size:.72rem;margin-top:2px}
+    .tag{display:inline-block;border:1px solid rgba(255,255,255,.19);background:rgba(255,255,255,.1);color:#e4eaff;border-radius:100px;padding:6px 11px;font-size:.72rem;font-weight:700;margin:4px 5px 0 0}
+    [data-testid="stMetric"]{background:#fff;border:1px solid var(--line);border-radius:16px;padding:15px 17px;min-height:100px;box-shadow:0 4px 16px rgba(28,43,68,.035)}
+    [data-testid="stMetricLabel"]{color:var(--muted)!important}[data-testid="stMetricValue"]{color:var(--ink)!important;font-family:'Manrope',sans-serif;font-size:1.8rem!important}
+    [data-testid="stVerticalBlockBorderWrapper"]{background:#fff;border:1px solid var(--line)!important;border-radius:17px!important;box-shadow:0 4px 16px rgba(28,43,68,.035)}
+    [data-testid="stTextInput"] input,[data-testid="stTextArea"] textarea,[data-testid="stSelectbox"]>div>div,[data-testid="stMultiSelect"]>div>div{background:#fff!important;border:1px solid #dce2eb!important;border-radius:11px!important;color:var(--ink)!important}
+    [data-testid="stTextInput"] label,[data-testid="stTextArea"] label,[data-testid="stSelectbox"] label,[data-testid="stMultiSelect"] label{color:#34435a!important;font-weight:650!important}
+    .stButton>button,.stLinkButton>a{min-height:2.65rem;padding:.55rem 1rem;border:1px solid #d9dfeb;border-radius:11px;background:#fff;color:#263650;font-weight:650;transition:all .16s ease}
+    .stButton>button:hover,.stLinkButton>a:hover{border-color:var(--blue);color:var(--blue);transform:translateY(-1px);box-shadow:0 6px 16px rgba(28,43,68,.07)}
+    .stButton>button[kind="primary"],.stButton>button[kind="primary"] p{background:var(--blue);border-color:var(--blue);color:#fff!important}
+    .stButton>button[kind="primary"]:hover{background:#244ed0}
+    [data-testid="stExpander"]{background:#fff;border:1px solid var(--line);border-radius:13px}
+    [data-testid="stAlert"]{border-radius:13px}.opportunity-title{font-family:'Manrope',sans-serif;font-weight:750;font-size:1.12rem;line-height:1.4;color:var(--ink)}
+    .kicker{color:#8a95a5;font-size:.68rem;font-weight:800;letter-spacing:.13em;text-transform:uppercase;margin-bottom:4px}
+    .score-number{font-family:'Manrope',sans-serif;font-size:1.7rem;font-weight:800;line-height:1.1;color:var(--blue)}
+    hr{border-color:var(--line)}
+    @media(max-width:850px){.hero-grid{grid-template-columns:1fr;gap:20px}}
+    @media(max-width:760px){section.main>div.block-container{padding:4.1rem .9rem 3rem}.topbar-brand{min-height:72px;padding:11px 13px;gap:10px;border-radius:15px}.brand-symbol{width:40px;height:40px;flex-basis:40px;border-radius:12px}.brand-word{font-size:19px}.brand-caption{font-size:8px;letter-spacing:.12em}.topbar-divider,.topbar-promise{display:none}.workspace-nav{overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}.workspace-nav::-webkit-scrollbar{display:none}.workspace-nav [data-testid="stButton"]{flex:0 0 auto}.workspace-nav .stButton>button{padding:.5rem .72rem;font-size:.78rem}.hero{padding:1.55rem 1.3rem;border-radius:19px}.hero-title{font-size:2.2rem;overflow-wrap:anywhere}[data-testid="stMetric"]{min-height:90px;padding:12px}[data-testid="stMetricValue"]{font-size:1.5rem!important}}
     </style>
     """,
     unsafe_allow_html=True,
@@ -519,138 +152,93 @@ def status_badge(status):
 
 def render_opportunity(item, key, show_save=False):
     with st.container(border=True):
-        left, right = st.columns([5, 1], vertical_alignment="center")
-        with left:
+        heading, fit_col = st.columns([5, 1], vertical_alignment="center")
+        with heading:
             st.markdown(f'<div class="opportunity-title">{safe(item.get("title"), "Untitled opportunity")}</div>', unsafe_allow_html=True)
-            st.caption(f'{safe(item.get("organization"))}  ·  {safe(item.get("opportunity_type"))}')
-        with right:
+            st.caption(f'{safe(item.get("organization"))} · {safe(item.get("opportunity_type"))}')
+        with fit_col:
             score = item.get("fit_score")
-            st.markdown(
-                f'<div class="score-number">{safe(score, "—")}{"/100" if score is not None else ""}</div><div class="kicker">Fit</div>',
-                unsafe_allow_html=True,
-            )
+            st.markdown(f'<div class="score-number">{safe(score, "—")}{"/100" if score is not None else ""}</div><div class="kicker">Fit guidance</div>', unsafe_allow_html=True)
         meta = st.columns(4)
-        for col, label, value in zip(
-            meta,
-            ["Location", "Work mode", "Deadline", "Source status"],
-            [item.get("location"), item.get("work_mode"), item.get("deadline"), item.get("verification_status")],
-        ):
+        for col, label, value in zip(meta, ["Deadline", "Compensation", "Location", "Verification"], [item.get("deadline"), item.get("compensation"), item.get("location"), item.get("verification_status")]):
             with col:
-                st.markdown(f'<div class="kicker">{label}</div><div>{safe(value)}</div>', unsafe_allow_html=True)
-        with st.expander("View eligibility, skills and evidence"):
-            st.write("**Eligibility**")
-            st.write(item.get("eligibility") or "Not available in the source.")
-            st.write("**Skills mentioned**")
+                st.markdown(f'<div class="kicker">{label}</div><div>{safe(value, "Not specified")}</div>', unsafe_allow_html=True)
+        eligibility_col, skills_col = st.columns([1.2, 1])
+        with eligibility_col:
+            st.markdown("**Eligibility / experience**")
+            st.write(item.get("eligibility") or "Not specified by the source.")
+        with skills_col:
+            st.markdown("**Required skills**")
             skills = item.get("skills") or []
-            st.write(", ".join(skills) if skills else "Not specified")
-            st.write("**Why this may fit**")
-            st.write(item.get("fit_reason") or "No fit explanation available yet.")
-            if item.get("unknowns"):
-                st.warning("Information to confirm: " + "; ".join(item["unknowns"]))
-            if item.get("source_evidence"):
-                st.caption("Source evidence")
+            st.write(", ".join(skills) if skills else "Not specified by the source.")
+        st.markdown("**Why this may fit**")
+        st.write(item.get("fit_reason") or "A personalised explanation is not available for this result.")
+        if item.get("unknowns"):
+            st.caption("Details to confirm: " + "; ".join(item["unknowns"]))
+        if item.get("source_evidence"):
+            with st.expander("Review source evidence"):
                 st.write(item["source_evidence"])
-        source = item.get("source_url", "")
-        action_cols = st.columns([1, 1] if show_save else [1])
-        with action_cols[0]:
-            if st.button("View full details →", key=f"details_{key}", use_container_width=True):
+        actions = st.columns([1, 1] if show_save else [1])
+        with actions[0]:
+            if st.button("View opportunity details →", key=f"details_{key}", use_container_width=True):
                 st.session_state["selected_opportunity"] = dict(item)
                 st.session_state["nav_target"] = "Opportunity details"
                 st.rerun()
         if show_save:
-            with action_cols[1]:
-                if st.button("＋ Save to shortlist", key=f"save_{key}", type="primary", use_container_width=True):
+            with actions[1]:
+                if st.button("＋ Save opportunity", key=f"save_{key}", type="primary", use_container_width=True):
                     try:
                         added = save_opportunity(item)
-                        if added:
-                            st.success("Saved to your shortlist.")
-                        else:
-                            st.info("This opportunity is already saved.")
+                        st.success("Opportunity saved." if added else "This opportunity is already saved.")
                         st.rerun()
                     except Exception as exc:
                         st.error(f"Could not save this opportunity: {exc}")
+        source = item.get("source_url", "")
         if source.startswith(("https://", "http://")):
-            st.link_button("Open original opportunity ↗", source, use_container_width=False)
+            st.link_button("Open original listing ↗", source)
 
 
 # ---------- Global workspace navigation ----------
 profile = current_profile()
-st.markdown(
-    """
-    <div class="topbar-brand">
-      <div class="brand-symbol">✳</div>
-      <div>
-        <div class="brand-word">ELARIS</div>
-        <div class="brand-caption">YOUR CAREER, IN MOTION</div>
-      </div>
-      <div class="topbar-divider"></div>
-      <div class="topbar-promise">Your personal career workspace</div>
-    </div>
-    """,
-    unsafe_allow_html=True,
-)
+st.markdown("""<div class="topbar-brand"><div class="brand-symbol">✳</div><div><div class="brand-word">ELARIS</div><div class="brand-caption">YOUR CAREER, IN MOTION</div></div><div class="topbar-divider"></div><div class="topbar-promise">A thoughtful workspace for your next career step</div></div>""",unsafe_allow_html=True)
 if "nav_target" in st.session_state:
-    st.session_state["main_nav"] = st.session_state.pop("nav_target")
-page = st.radio(
-    "Workspace navigation",
-    NAV,
-    horizontal=True,
-    label_visibility="collapsed",
-    key="main_nav",
-)
-st.markdown(
-    '<div class="workspace-rule"></div>',
-    unsafe_allow_html=True,
-)
-journey = [
-    ("Discover", "Discover"),
-    ("Prepare", "Career companion"),
-    ("Shortlist", "Saved opportunities"),
-    ("Track", "Application tracker"),
-]
-active_journey = {
-    "Discover": "Discover",
-    "Career companion": "Prepare",
-    "Saved opportunities": "Shortlist",
-    "Application tracker": "Track",
-}.get(page)
-if page == "Opportunity details":
-    active_journey = "Discover"
-journey_html = '<div class="journey-strip">' + "".join(
-    f'<span class="journey-step {"active" if label == active_journey else ""}">{index:02d} · {label}</span>'
-    for index, (label, _) in enumerate(journey, start=1)
-) + '</div>'
-if page != "My profile":
-    st.markdown(journey_html, unsafe_allow_html=True)
-
-# Keep diagnostics available without letting setup controls dominate the product.
+    target = st.session_state.pop("nav_target")
+    st.session_state["main_page"] = target if target in NAV or target == "Opportunity details" else st.session_state.get("main_page", "Overview")
+    if target in NAV:
+        st.session_state["main_nav"] = target
+current_page = st.session_state.get("main_page", st.session_state.get("main_nav", "Overview"))
+if current_page not in NAV and current_page != "Opportunity details":
+    current_page = "Overview"
+active_nav = "Discover" if current_page == "Opportunity details" else current_page
+st.markdown('<div class="workspace-nav">',unsafe_allow_html=True)
+nav_cols = st.columns(len(NAV),gap="small")
+for col, nav_item in zip(nav_cols,NAV):
+    with col:
+        if st.button(nav_item,key=f"nav_{nav_item}",type="primary" if active_nav == nav_item else "secondary",use_container_width=True):
+            st.session_state["main_page"] = nav_item
+            st.session_state["main_nav"] = nav_item
+            st.rerun()
+st.markdown('</div>',unsafe_allow_html=True)
+page = current_page
 with st.sidebar:
-    st.markdown(
-        '<div class="brand-row"><div class="brand-symbol">✳</div><div><div class="brand-word">ELARIS</div><div class="brand-caption">Workspace settings</div></div></div>',
-        unsafe_allow_html=True,
-    )
+    st.markdown('<div class="brand-row"><div class="brand-symbol">✳</div><div><div class="brand-word">ELARIS</div><div class="brand-caption">Workspace settings</div></div></div>',unsafe_allow_html=True)
     st.markdown("**Your focus**")
-    st.write(profile.get("target_role", "Choose a goal"))
-    st.caption(profile.get("education", "Add your profile") + " · " + profile.get("location", ""))
+    st.write(profile.get("target_role","Choose a goal"))
+    st.caption(profile.get("education","Add your profile")+" · "+profile.get("location",""))
     st.markdown("---")
     st.caption("ELARIS keeps you in control. It never applies or contacts employers for you.")
     with st.expander("API setup & diagnostics"):
         missing = missing_api_keys()
-        if missing:
-            st.warning("Missing configuration: " + ", ".join(missing))
+        if missing: st.warning("Missing configuration: "+", ".join(missing))
         st.caption(f"Configured Gemini model: {GEMINI_MODEL}")
         st.caption("Gemini check sends one small request. No API test runs automatically.")
-        if st.button("Test Gemini connection", use_container_width=True, disabled="GEMINI_API_KEY" in missing):
-            try:
-                st.success(check_gemini_connection())
-            except Exception as exc:
-                st.error(str(exc))
-        if st.button("Test Olostep connection", use_container_width=True, disabled="OLOSTEP_API_KEY" in missing):
+        if st.button("Test Gemini connection",use_container_width=True,disabled="GEMINI_API_KEY" in missing):
+            try: st.success(check_gemini_connection())
+            except Exception as exc: st.error(str(exc))
+        if st.button("Test Olostep connection",use_container_width=True,disabled="OLOSTEP_API_KEY" in missing):
             st.caption("This check uses one search request (5 credits).")
-            try:
-                st.success(check_olostep_connection())
-            except Exception as exc:
-                st.error(str(exc))
+            try: st.success(check_olostep_connection())
+            except Exception as exc: st.error(str(exc))
 
 
 saved_items = get_saved_opportunities()
@@ -658,289 +246,150 @@ profile = current_profile()
 
 # ---------- Overview ----------
 if page == "Overview":
-    st.markdown(
-        """
-        <div class="hero">
-          <div class="hero-grid">
-            <div class="hero-inner">
-              <div class="eyebrow">A clearer path from learning to opportunity</div>
-              <div class="hero-title">Your next opportunity starts with a plan.</div>
-              <div class="hero-copy">Discover internships and early-career roles that match your direction. Understand the skills you need, organise your applications, and take your next step with confidence.</div>
-              <div style="margin-top:17px"><span class="tag">Discover</span><span class="tag">Prepare</span><span class="tag">Apply</span><span class="tag">Track</span></div>
-            </div>
-            <div class="hero-journey">
-              <div class="hero-journey-title">Your career journey</div>
-              <div class="hero-stage"><span class="hero-stage-num">01</span><div><strong>Discover what fits</strong><small>Explore relevant opportunities</small></div></div>
-              <div class="hero-stage"><span class="hero-stage-num">02</span><div><strong>Prepare with purpose</strong><small>Build skills for your target role</small></div></div>
-              <div class="hero-stage"><span class="hero-stage-num">03</span><div><strong>Keep moving forward</strong><small>Shortlist, apply and track progress</small></div></div>
-            </div>
-          </div>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
+    greeting_name = profile.get("name","").strip()
+    greeting = f", {escape(greeting_name)}" if greeting_name else ""
+    st.markdown(f"""<div class="hero"><div class="hero-grid"><div class="hero-inner"><div class="eyebrow">Your career workspace</div><div class="hero-title">Make your next move{greeting} with clarity.</div><div class="hero-copy">Discover meaningful early-career opportunities, understand what they ask for, and keep your preparation organised in one place.</div><div style="margin-top:17px"><span class="tag">Discover</span><span class="tag">Prepare</span><span class="tag">Apply</span><span class="tag">Track</span></div></div><div class="hero-journey"><div class="hero-journey-title">A simple path forward</div><div class="hero-stage"><span class="hero-stage-num">01</span><div><strong>Discover</strong><small>Explore opportunities that fit your direction</small></div></div><div class="hero-stage"><span class="hero-stage-num">02</span><div><strong>Prepare</strong><small>Understand skills and plan your next steps</small></div></div><div class="hero-stage"><span class="hero-stage-num">03</span><div><strong>Move forward</strong><small>Save, apply and track at your own pace</small></div></div></div></div></div>""",unsafe_allow_html=True)
+    active_apps = sum(1 for x in saved_items if x.get("status") in ["Applied","Assessment","Interview"])
+    interviews = sum(1 for x in saved_items if x.get("status") == "Interview")
+    metrics = st.columns(3)
+    metrics[0].metric("Saved opportunities",len(saved_items))
+    metrics[1].metric("Active applications",active_apps)
+    metrics[2].metric("Interviews",interviews)
+    st.markdown("### Pick up where you left off")
     if not get_profile():
-        st.markdown(
-            """
-            <div class="setup-banner">
-              <div><strong>Make ELARIS work for you</strong>
-              <p>Add your education, interests and career direction to personalise opportunity discovery and preparation.</p></div>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-        if st.button("Set up my profile →", key="first_profile_setup", type="primary"):
-            st.session_state["nav_target"] = "My profile"
-            st.rerun()
-    applied_count = sum(1 for x in saved_items if x.get("status") in ["Applied", "Assessment", "Interview", "Selected", "Rejected"])
-    active_count = sum(1 for x in saved_items if x.get("status") not in ["Rejected", "Withdrawn", "Expired", "Selected"])
-    interview_count = sum(1 for x in saved_items if x.get("status") == "Interview")
-    c1, c2, c3, c4 = st.columns(4)
-    c1.metric("Saved opportunities", len(saved_items))
-    c2.metric("Applications in progress", sum(1 for x in saved_items if x.get("status") in ["Applied", "Assessment", "Interview"]))
-    c3.metric("Interviews", interview_count)
-    c4.metric("Active shortlist", active_count)
-
-    profile_fields = ["education", "field", "experience", "location", "work_mode", "interests", "target_role"]
-    stored_profile = get_profile()
-    completed_profile = sum(
-        1 for field in profile_fields
-        if stored_profile.get(field) not in (None, "", [], {})
-    )
-    profile_progress = round(completed_profile / len(profile_fields) * 100)
-    st.markdown("### Your setup")
-    setup_left, setup_right = st.columns([4, 1], vertical_alignment="center")
-    with setup_left:
-        st.progress(profile_progress, text=f"Profile setup · {completed_profile} of {len(profile_fields)} sections completed")
-    with setup_right:
-        if st.button("Edit profile", key="overview_edit_profile"):
-            st.session_state["nav_target"] = "My profile"
-            st.rerun()
-
-    if not stored_profile:
-        next_title = "Your next step: complete your profile"
-        next_copy = "Add your education, interests and career direction before starting a personalised search."
-        next_page = "My profile"
-        next_key = "next_profile"
+        next_title,next_copy,next_page = "Add a few profile details","Your profile is optional, but adding your study stage, interests and career direction helps personalise discovery.","My Profile"
     elif not saved_items:
-        next_title = "Your next step: discover opportunities"
-        next_copy = "Start with internships, fresher roles, student programmes or credible training opportunities."
-        next_page = "Discover"
-        next_key = "next_discover"
-    elif any(x.get("status") in ["Applied", "Assessment", "Interview"] for x in saved_items):
-        next_title = "Your next step: review your applications"
-        next_copy = "Check upcoming interview dates and update the next action for each active application."
-        next_page = "Application tracker"
-        next_key = "next_tracker"
+        next_title,next_copy,next_page = "Find your first opportunity","Explore internships, fresher roles, student programmes or credible career-development programmes.","Discover"
+    elif active_apps:
+        next_title,next_copy,next_page = "Review your application progress","Check upcoming interview dates and update your next actions.","My Opportunities"
     else:
-        next_title = "Your next step: review your shortlist"
-        next_copy = "Compare saved opportunities, confirm eligibility and decide which one to prepare for."
-        next_page = "Saved opportunities"
-        next_key = "next_shortlist"
+        next_title,next_copy,next_page = "Review your saved opportunities","Revisit eligibility, confirm details with the source and decide what to prepare for next.","My Opportunities"
     with st.container(border=True):
         st.markdown(f"**{next_title}**")
         st.write(next_copy)
-        if st.button("Continue →", key=next_key, type="primary"):
-            st.session_state["nav_target"] = next_page
-            st.rerun()
-
-    st.markdown("### Your career workspace")
-    st.markdown('<div class="section-intro">Everything is connected: explore opportunities, understand your readiness, and manage your applications without losing track.</div>', unsafe_allow_html=True)
-    a, b, c = st.columns(3)
-    with a:
-        with st.container(border=True):
-            st.markdown("**01 · Discover**")
-            st.write("Find internships, entry-level jobs, student programmes and credible training opportunities.")
-            if st.button("Explore opportunities →", key="go_discover", use_container_width=True):
-                st.session_state["nav_target"] = "Discover"
-                st.rerun()
-    with b:
-        with st.container(border=True):
-            st.markdown("**02 · Prepare**")
-            st.write("See skill gaps for your target role and get a practical development plan.")
-            if st.button("Open Career Companion →", key="go_companion", use_container_width=True):
-                st.session_state["nav_target"] = "Career companion"
-                st.rerun()
-    with c:
-        with st.container(border=True):
-            st.markdown("**03 · Track**")
-            st.write("Keep application stages, deadlines, interview dates and next actions organised.")
-            if st.button("View application tracker →", key="go_tracker", use_container_width=True):
-                st.session_state["nav_target"] = "Application tracker"
-                st.rerun()
-    st.markdown("### Your recent opportunities")
+        c1,c2 = st.columns(2)
+        with c1:
+            if st.button("Continue →",key="overview_continue",type="primary",use_container_width=True):
+                st.session_state["main_page"]=next_page;st.session_state["main_nav"]=next_page;st.rerun()
+        with c2:
+            if st.button("Explore opportunities",key="overview_explore",use_container_width=True):
+                st.session_state["main_page"]="Discover";st.session_state["main_nav"]="Discover";st.rerun()
     if saved_items:
-        for item in saved_items[:3]:
-            render_opportunity(item, f"overview_{item['id']}")
-    else:
-        st.info("Your workspace is ready. Start by completing your profile or discovering your first opportunity.")
+        st.markdown("### Recently saved")
+        for item in saved_items[:3]: render_opportunity(item,f"overview_{item['id']}")
+
 
 # ---------- Discover ----------
 elif page == "Discover":
-    st.markdown('<div class="eyebrow">01 / Discover</div>', unsafe_allow_html=True)
+    st.markdown('<div class="eyebrow">Explore · Discover</div>',unsafe_allow_html=True)
     st.title("Find opportunities worth pursuing.")
-    st.markdown('<div class="section-intro">Search across internships, entry-level jobs, student programmes and career-development opportunities. ELARIS focuses on students, freshers and early-career professionals.</div>', unsafe_allow_html=True)
-    category = st.selectbox("What are you looking for?", CATEGORIES)
-    left, right = st.columns(2)
-    with left:
-        location = st.selectbox("Preferred location", ["India", "Remote / Anywhere", "International", "Bengaluru", "Other"])
-        experience = st.selectbox("Experience level", ["Beginner / No experience", "Student", "Fresher", "0–3 years"])
-    with right:
-        work_mode = st.multiselect("Work mode", ["Remote", "Hybrid", "On-site"], default=profile.get("work_mode", ["Remote"]))
-        compensation = st.selectbox("Compensation preference", ["Any", "Paid only", "Unpaid is okay"])
-    default_brief = st.session_state.get(
-        "last_request",
-        f"Find {category.lower()} for a {profile.get('education', 'college student')} interested in {profile.get('target_role', 'career opportunities')}, located in {location}. Experience: {experience}. Work mode: {', '.join(work_mode) or 'Any'}. Compensation: {compensation}.",
-    )
-    request = st.text_area(
-        "Describe what you want in your own words",
-        value=default_brief,
-        height=115,
-        placeholder="For example: Find beginner-friendly remote data analyst internships in India that accept second-year students.",
-    )
-    search_col, hint_col = st.columns([1, 2])
-    with search_col:
-        search_clicked = st.button("Search opportunities →", type="primary", use_container_width=True)
-    with hint_col:
-        st.caption("Your search is researched live when APIs are configured. Nothing is saved until you choose to save it.")
+    st.markdown('<div class="section-intro">Search internships, entry-level roles, student programmes and credible career-development opportunities for students, freshers and early-career professionals.</div>',unsafe_allow_html=True)
+    filters = st.columns(5)
+    with filters[0]: category=st.selectbox("Opportunity type",CATEGORIES,key="discover_category")
+    with filters[1]: location=st.selectbox("Location",["India","Remote / Anywhere","International","Bengaluru","Other"],key="discover_location")
+    with filters[2]: experience=st.selectbox("Experience",["Beginner / No experience","Student","Fresher","0–3 years"],key="discover_experience")
+    with filters[3]: work_mode=st.multiselect("Work mode",["Remote","Hybrid","On-site"],default=profile.get("work_mode",["Remote"]),key="discover_work_mode")
+    with filters[4]: compensation=st.selectbox("Compensation",["Any","Paid only","Unpaid is okay"],key="discover_compensation")
+    default_brief=st.session_state.get("last_request",f"Find {category.lower()} for a {profile.get('education','college student')} interested in {profile.get('target_role','career opportunities')}, located in {location}. Experience: {experience}. Work mode: {', '.join(work_mode) or 'Any'}. Compensation: {compensation}.")
+    request=st.text_area("Describe the opportunity you want",value=default_brief,height=95,placeholder="Example: Find beginner-friendly remote data analyst internships in India that accept second-year students.",key="discover_request")
+    search_col,note_col=st.columns([1,2])
+    with search_col: search_clicked=st.button("Search opportunities →",type="primary",use_container_width=True)
+    with note_col: st.caption("Research runs when you search. Nothing is saved until you choose to save it.")
     if search_clicked:
-        if not request.strip():
-            st.warning("Add a short search description first.")
-        elif missing_api_keys():
-            st.error("Search needs the Gemini and Olostep API keys. We can test and finish the API setup later; the rest of the workspace is usable now.")
+        if not request.strip(): st.warning("Add a short search description first.")
+        elif missing_api_keys(): st.error("Search needs the Gemini and Olostep API keys. The rest of your workspace remains available.")
         else:
-            filter_context = (
-                f"Structured filters selected by the user: category={category}; "
-                f"location={location}; experience={experience}; "
-                f"work_mode={', '.join(work_mode) if work_mode else 'Any'}; "
-                f"compensation={compensation}; target career={profile.get('target_role', 'Not specified')}; "
-                f"interests={', '.join(profile.get('interests', [])) or 'Not specified'}."
-            )
-            enriched = (
-                f"{request.strip()}\n{filter_context}\n"
-                "Exclude hackathons, general competitions, general scholarships and senior roles. "
-                "Respect the structured filters as constraints; do not silently ignore them."
-            )
+            filter_context=(f"Structured filters selected by the user: category={category}; location={location}; experience={experience}; work_mode={', '.join(work_mode) if work_mode else 'Any'}; compensation={compensation}; target career={profile.get('target_role','Not specified')}; interests={', '.join(profile.get('interests',[])) or 'Not specified'}.")
+            enriched=f"{request.strip()}\n{filter_context}\nExclude hackathons, general competitions, general scholarships and senior roles. Respect the structured filters as constraints; do not silently ignore them."
             try:
-                with st.spinner("ELARIS is planning searches, inspecting sources and evaluating fit..."):
-                    result = run_research(enriched)
-                st.session_state["last_result"] = result
-                st.session_state["last_request"] = request.strip()
+                with st.spinner("ELARIS is researching listings and reviewing source evidence..."): result=run_research(enriched)
+                st.session_state["last_result"]=result
+                st.session_state["last_request"]=request.strip()
+                st.session_state["last_search_filters"]={"category":category,"location":location,"experience":experience,"work_mode":work_mode,"compensation":compensation}
                 st.rerun()
-            except Exception as exc:
-                st.error(f"Research could not be completed: {exc}")
-    result = st.session_state.get("last_result")
+            except Exception as exc: st.error(f"Research could not be completed: {exc}")
+    result=st.session_state.get("last_result")
     if result:
         st.markdown("---")
+        result_items=result.get("opportunities",[])
         st.markdown("### Research results")
-        plan = result.get("plan", {})
-        with st.expander("See ELARIS's search plan", expanded=False):
-            st.write(plan.get("summary", "Search plan"))
-            for query in plan.get("search_queries", []):
-                st.markdown(f"- {query}")
-        activity = result.get("activity", [])
-        if activity:
-            with st.expander("Research activity"):
-                for event in activity:
-                    st.write("✓ " + str(event))
-        opportunities = result.get("opportunities", [])
-        st.caption(f"{len(opportunities)} opportunity record(s) returned. Review the original source and eligibility before proceeding.")
-        for idx, item in enumerate(opportunities):
-            render_opportunity(item, f"result_{idx}", show_save=True)
-        if not opportunities:
-            st.info("No matching opportunities were returned. Try broadening your location, experience level or search terms.")
+        sort_order=st.selectbox("Sort results",["Best fit first","Deadline first","Recently found"],key="discover_sort")
+        if sort_order=="Best fit first": result_items=sorted(result_items,key=lambda x:x.get("fit_score") if isinstance(x.get("fit_score"),(int,float)) else -1,reverse=True)
+        elif sort_order=="Deadline first": result_items=sorted(result_items,key=lambda x:str(x.get("deadline") or "zzzz"))
+        st.caption(f"{len(result_items)} opportunity record(s) returned. Missing details remain marked as not specified; confirm requirements with the original source.")
+        with st.expander("View research plan and activity"):
+            plan=result.get("plan",{});st.write(plan.get("summary","Search plan"))
+            for query in plan.get("search_queries",[]): st.markdown(f"- {query}")
+            for event in result.get("activity",[]): st.write("· "+str(event))
+        for idx,item in enumerate(result_items): render_opportunity(item,f"result_{idx}",show_save=True)
+        if not result_items: st.info("No matching opportunities were returned. Try broadening your location, experience level or search terms.")
+
 
 # ---------- Opportunity details ----------
 elif page == "Opportunity details":
-    item = st.session_state.get("selected_opportunity")
+    item=st.session_state.get("selected_opportunity")
+    back_col,_=st.columns([1,4])
+    with back_col:
+        if st.button("← Back to Discover",use_container_width=True):
+            st.session_state["main_page"]="Discover";st.session_state["main_nav"]="Discover";st.rerun()
     if not item:
         st.title("Opportunity details")
         st.info("Choose an opportunity from Discover or your shortlist to see its full details.")
-        if st.button("Browse opportunities →", type="primary"):
-            st.session_state["nav_target"] = "Discover"
-            st.rerun()
     else:
-        st.markdown('<div class="eyebrow">Opportunity review</div>', unsafe_allow_html=True)
+        st.markdown('<div class="eyebrow">Opportunity review</div>',unsafe_allow_html=True)
         st.title(item.get("title") or "Opportunity details")
-        st.markdown(f"**{item.get('organization', 'Organisation not specified')}** · {item.get('opportunity_type', 'Type not specified')}")
-        source = item.get("source_url", "")
-        if source.startswith(("https://", "http://")):
-            st.link_button("Open official source ↗", source)
+        st.markdown(f"**{item.get('organization') or 'Organisation not specified'}** · {item.get('opportunity_type') or 'Type not specified'}")
+        source=item.get("source_url","")
+        if source.startswith(("https://","http://")): st.link_button("Open original opportunity source ↗",source)
         st.markdown("---")
-        meta = st.columns(3)
-        meta[0].metric("Fit guidance", f"{item.get('fit_score')} / 100" if item.get("fit_score") is not None else "Not assessed")
-        meta[1].metric("Verification", item.get("verification_status") or "Unknown")
-        meta[2].metric("Deadline", item.get("deadline") or "Unknown")
-        left, right = st.columns(2)
+        metrics=st.columns(4)
+        metrics[0].metric("Deadline",item.get("deadline") or "Not specified")
+        metrics[1].metric("Compensation",item.get("compensation") or "Not specified")
+        metrics[2].metric("Location",item.get("location") or "Not specified")
+        metrics[3].metric("Verification",item.get("verification_status") or "Not specified")
+        left,right=st.columns([1.15,1])
         with left:
-            st.markdown("### Role and location")
-            st.write(f"**Location:** {item.get('location') or 'Unknown'}")
-            st.write(f"**Work mode:** {item.get('work_mode') or 'Unknown'}")
-            st.write(f"**Compensation:** {item.get('compensation') or 'Unknown'}")
-            st.markdown("### Eligibility")
-            st.write(item.get("eligibility") or "Not available in the source.")
+            st.markdown("### Eligibility and experience");st.write(item.get("eligibility") or "Not specified by the source.")
+            st.markdown("### Required skills");skills=item.get("skills") or [];st.write(", ".join(skills) if skills else "Not specified by the source.")
         with right:
-            st.markdown("### Skills")
-            skills = item.get("skills") or []
-            st.write(", ".join(skills) if skills else "Not specified by the source.")
-            st.markdown("### Why it may fit")
-            st.write(item.get("fit_reason") or "No fit explanation is available.")
-        if item.get("unknowns"):
-            st.warning("Confirm these details with the original source: " + "; ".join(item["unknowns"]))
+            st.markdown("### Why this may fit");st.write(item.get("fit_reason") or "No personalised match explanation is available.")
+            score=item.get("fit_score");st.metric("Profile fit",f"{score}/100" if score is not None else "Not assessed")
+            st.caption("Guidance based on available opportunity and profile information; not a hiring prediction.")
+        if item.get("unknowns"): st.warning("Details to verify with the original source: "+"; ".join(item["unknowns"]))
         if item.get("source_evidence"):
-            with st.expander("Source evidence"):
-                st.write(item["source_evidence"])
-        st.markdown("---")
-        st.markdown("### Your next step")
-        detail_a, detail_b = st.columns(2)
-        with detail_a:
-            if item.get("id"):
-                st.success(f"Already in your shortlist · Status: {item.get('status', 'Saved')}")
-            elif st.button("Save to my shortlist", type="primary", use_container_width=True):
+            with st.expander("Source evidence and verification notes"): st.write(item["source_evidence"])
+        st.markdown("---");st.markdown("### Decide your next step")
+        left_action,right_action=st.columns(2)
+        with left_action:
+            if item.get("id"): st.success(f"Saved in your opportunities · Current status: {item.get('status','Saved')}")
+            elif st.button("Save opportunity",type="primary",use_container_width=True):
                 try:
-                    added = save_opportunity(item)
-                    saved_match = next(
-                        (saved for saved in get_saved_opportunities()
-                         if saved.get("source_url") == item.get("source_url")),
-                        None,
-                    )
-                    if saved_match:
-                        st.session_state["selected_opportunity"] = saved_match
-                    if added:
-                        st.success("Saved. You can now manage it in your shortlist.")
-                    else:
-                        st.info("This opportunity is already in your shortlist.")
-                    st.rerun()
-                except Exception as exc:
-                    st.error(f"Could not save this opportunity: {exc}")
-        with detail_b:
+                    added=save_opportunity(item)
+                    saved_match=next((saved for saved in get_saved_opportunities() if saved.get("source_url")==item.get("source_url")),None)
+                    if saved_match: st.session_state["selected_opportunity"]=saved_match
+                    st.success("Opportunity saved." if added else "This opportunity is already saved.");st.rerun()
+                except Exception as exc: st.error(f"Could not save this opportunity: {exc}")
+        with right_action:
             if item.get("id"):
-                if st.button("Open in application tracker →", use_container_width=True):
-                    st.session_state["nav_target"] = "Application tracker"
-                    st.rerun()
-            elif st.button("Save & add to tracker →", use_container_width=True):
+                if st.button("Open My Opportunities →",use_container_width=True):
+                    st.session_state["main_page"]="My Opportunities";st.session_state["main_nav"]="My Opportunities";st.rerun()
+            elif st.button("Save and start preparing →",use_container_width=True):
                 try:
                     save_opportunity(item)
-                    saved_match = next(
-                        (saved for saved in get_saved_opportunities()
-                         if saved.get("source_url") == item.get("source_url")),
-                        None,
-                    )
+                    saved_match=next((saved for saved in get_saved_opportunities() if saved.get("source_url")==item.get("source_url")),None)
                     if saved_match:
-                        update_opportunity_tracking(
-                            saved_match["id"], status="Interested",
-                            application_date=saved_match.get("application_date") or "",
-                            interview_date=saved_match.get("interview_date") or "",
-                            next_action=saved_match.get("next_action") or "",
-                            notes=saved_match.get("notes") or "",
-                            resume_version=saved_match.get("resume_version") or "",
-                        )
-                    st.session_state["nav_target"] = "Application tracker"
-                    st.rerun()
-                except Exception as exc:
-                    st.error(f"Could not add this opportunity to your tracker: {exc}")
+                        update_opportunity_tracking(saved_match["id"],status="Interested",application_date=saved_match.get("application_date") or "",interview_date=saved_match.get("interview_date") or "",next_action=saved_match.get("next_action") or "",notes=saved_match.get("notes") or "",resume_version=saved_match.get("resume_version") or "")
+                    st.session_state["main_page"]="My Opportunities";st.session_state["main_nav"]="My Opportunities";st.rerun()
+                except Exception as exc: st.error(f"Could not add this opportunity to your tracker: {exc}")
+
 
 # ---------- Saved opportunities ----------
+elif page == "My Opportunities":
+    st.markdown('<div class="eyebrow">Your workspace</div>',unsafe_allow_html=True)
+    st.title("My Opportunities")
+    st.markdown('<div class="section-intro">Your saved shortlist and application tracker will come together here in the next review cycle. Your existing saved records remain in the database.</div>',unsafe_allow_html=True)
+    st.info("This section is being consolidated in the next review cycle. Your saved records and application progress remain preserved.")
+    st.caption(f"{len(saved_items)} opportunity record(s) currently saved.")
 elif page == "Saved opportunities":
     st.markdown('<div class="eyebrow">Your shortlist</div>', unsafe_allow_html=True)
     st.title("Opportunities you want to pursue.")
