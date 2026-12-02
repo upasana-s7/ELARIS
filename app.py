@@ -103,6 +103,9 @@ st.markdown(
     .kicker{color:#8a95a5;font-size:.68rem;font-weight:800;letter-spacing:.13em;text-transform:uppercase;margin-bottom:4px}
     .score-number{font-family:'Manrope',sans-serif;font-size:1.7rem;font-weight:800;line-height:1.1;color:var(--blue)}
     hr{border-color:var(--line)}
+    .st-key-workspace_nav [data-testid="stHorizontalBlock"]{display:flex;flex-wrap:nowrap!important;gap:7px;overflow-x:auto;scrollbar-width:none}
+    .st-key-workspace_nav [data-testid="stHorizontalBlock"]::-webkit-scrollbar{display:none}
+    .st-key-workspace_nav [data-testid="column"]{flex:1 0 132px;min-width:132px}
     @media(max-width:850px){.hero-grid{grid-template-columns:1fr;gap:20px}}
     @media(max-width:760px){section.main>div.block-container{padding:4.1rem .9rem 3rem}.topbar-brand{min-height:72px;padding:11px 13px;gap:10px;border-radius:15px}.brand-symbol{width:40px;height:40px;flex-basis:40px;border-radius:12px}.brand-word{font-size:19px}.brand-caption{font-size:8px;letter-spacing:.12em}.topbar-divider,.topbar-promise{display:none}.st-key-workspace_nav{overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}.st-key-workspace_nav::-webkit-scrollbar{display:none}.st-key-workspace_nav [data-testid="stButton"]{flex:0 0 auto}.st-key-workspace_nav .stButton>button{padding:.5rem .72rem;font-size:.78rem}.hero{padding:1.55rem 1.3rem;border-radius:19px}.hero-title{font-size:2.2rem;overflow-wrap:anywhere}[data-testid="stMetric"]{min-height:90px;padding:12px}[data-testid="stMetricValue"]{font-size:1.5rem!important}}
     </style>
