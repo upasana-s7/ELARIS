@@ -228,6 +228,99 @@ st.markdown(
       .journey-step { padding:7px 10px; }
     }
 
+    
+    /* ---------- Website-style ELARIS shell ---------- */
+    .block-container { max-width:1280px; padding-top:1.15rem; }
+    .topbar-brand {
+      background:rgba(255,255,255,.88); border:1px solid #e5eaf2;
+      border-radius:18px; padding:13px 18px; margin:0 0 14px;
+      box-shadow:0 5px 22px rgba(26,43,72,.045);
+      backdrop-filter:blur(12px);
+    }
+    .topbar-brand .brand-symbol {
+      width:46px;height:46px;flex:0 0 46px;border-radius:15px;
+      background:linear-gradient(145deg,#2448c8,#7188f2);
+      box-shadow:0 7px 18px rgba(49,94,232,.2);
+    }
+    .topbar-brand .brand-word { font-size:21px; letter-spacing:.17em; }
+    .topbar-brand .brand-caption { font-size:9px; }
+    .topbar-divider { margin-left:15px; margin-right:12px; }
+    .topbar-promise { font-size:.82rem; color:#65748b; }
+    .workspace-rule { display:none; }
+    [data-testid="stRadio"] {
+      background:rgba(255,255,255,.9); border:1px solid #e5eaf2;
+      border-radius:15px; padding:7px 9px; margin:0 0 15px;
+      box-shadow:0 4px 16px rgba(26,43,72,.035);
+    }
+    [data-testid="stRadio"] div[role="radiogroup"] {
+      display:flex; gap:5px!important; flex-wrap:wrap!important; align-items:center;
+    }
+    [data-testid="stRadio"] div[role="radiogroup"] label {
+      border:1px solid transparent; border-radius:10px; padding:9px 13px!important;
+      background:transparent; transition:all .18s ease; margin:0!important;
+    }
+    [data-testid="stRadio"] div[role="radiogroup"] label:hover {
+      background:#f5f7fc; border-color:#e8edf5;
+    }
+    [data-testid="stRadio"] div[role="radiogroup"] label:has(input:checked) {
+      background:#edf1ff; border-color:#dbe3ff; color:#3154c9!important;
+      box-shadow:inset 0 0 0 1px rgba(49,94,232,.025);
+    }
+    [data-testid="stRadio"] div[role="radiogroup"] label p {
+      font-size:.84rem!important; font-weight:650!important; white-space:nowrap;
+    }
+    .journey-strip { margin:0 0 1.25rem; gap:8px; }
+    .journey-step { background:rgba(255,255,255,.75); }
+    .hero {
+      color:#fff; border:0; border-radius:25px; padding:2.25rem 2.4rem;
+      background:
+        radial-gradient(circle at 84% 18%,rgba(128,151,255,.3),transparent 16rem),
+        linear-gradient(115deg,#14264a 0%,#203c78 58%,#3154a6 100%);
+      box-shadow:0 18px 42px rgba(24,45,91,.16);
+      margin:0 0 1.35rem;
+    }
+    .hero:after { content:""; display:none; }
+    .hero-grid { display:grid; grid-template-columns:minmax(0,1.45fr) minmax(250px,.8fr); gap:34px; align-items:center; }
+    .hero .eyebrow { color:#aebfff; letter-spacing:.18em; }
+    .hero-title { color:#fff!important; font-size:clamp(2.2rem,4.2vw,3.35rem); max-width:660px; margin:.55rem 0 .8rem; }
+    .hero-copy { color:#d1dbef; font-size:1rem; line-height:1.75; max-width:650px; }
+    .hero .tag { color:#e4eaff; background:rgba(255,255,255,.1); border-color:rgba(255,255,255,.19); }
+    .hero-journey {
+      padding:19px 19px 16px; border-radius:18px;
+      background:rgba(255,255,255,.095); border:1px solid rgba(255,255,255,.17);
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.08);
+    }
+    .hero-journey-title { color:#fff; font-weight:750; font-size:.9rem; margin-bottom:13px; }
+    .hero-stage { display:flex; align-items:center; gap:11px; padding:9px 0; border-top:1px solid rgba(255,255,255,.12); }
+    .hero-stage:first-of-type { border-top:0; }
+    .hero-stage-num {
+      display:flex; align-items:center; justify-content:center; width:29px;height:29px;
+      border-radius:9px; background:rgba(255,255,255,.13); color:#fff;
+      font-size:.72rem; font-weight:800; flex:0 0 29px;
+    }
+    .hero-stage strong { display:block; color:#fff; font-size:.83rem; }
+    .hero-stage small { display:block; color:#c4d0e8; font-size:.72rem; margin-top:2px; }
+    h1 { font-size:clamp(2rem,3vw,2.55rem)!important; }
+    .section-intro { font-size:.96rem; }
+    [data-testid="stMetric"] { border-radius:17px; min-height:106px; }
+    [data-testid="stVerticalBlockBorderWrapper"] { border-radius:18px!important; }
+    .opportunity-title { font-size:1.13rem; }
+    .stButton>button,.stLinkButton>a { border-radius:10px; }
+    @media(max-width:850px) {
+      .hero-grid { grid-template-columns:1fr; gap:20px; }
+      .hero-journey { max-width:none; }
+    }
+    @media(max-width:650px) {
+      .block-container { padding-left:.85rem; padding-right:.85rem; }
+      .topbar-brand { padding:11px 12px; border-radius:14px; }
+      .topbar-promise,.topbar-divider { display:none; }
+      .hero { padding:1.55rem 1.3rem; border-radius:19px; }
+      .hero-title { font-size:2.25rem; }
+      [data-testid="stRadio"] { padding:6px; }
+      [data-testid="stRadio"] div[role="radiogroup"] label { padding:7px 9px!important; }
+      [data-testid="stRadio"] div[role="radiogroup"] label p { font-size:.76rem!important; }
+    }
+
     </style>
     """,
     unsafe_allow_html=True,
@@ -340,7 +433,7 @@ st.markdown(
         <div class="brand-caption">YOUR CAREER, IN MOTION</div>
       </div>
       <div class="topbar-divider"></div>
-      <div class="topbar-promise">Discover opportunities · Prepare with purpose · Move forward</div>
+      <div class="topbar-promise">Your personal career workspace</div>
     </div>
     """,
     unsafe_allow_html=True,
@@ -429,12 +522,22 @@ if page == "Overview":
             st.rerun()
     st.markdown(
         """
-        <div class="hero"><div class="hero-inner">
-          <div class="eyebrow">Your next chapter starts here</div>
-          <div class="hero-title">Find opportunities.<br>Build your future.</div>
-          <div class="hero-copy">A focused workspace for students, graduates and early-career professionals to discover relevant opportunities, understand what they need to grow, and keep every application on track.</div>
-          <div style="margin-top:15px"><span class="tag">Discover</span><span class="tag">Prepare</span><span class="tag">Apply</span><span class="tag">Track</span></div>
-        </div></div>
+        <div class="hero">
+          <div class="hero-grid">
+            <div class="hero-inner">
+              <div class="eyebrow">A clearer path from learning to opportunity</div>
+              <div class="hero-title">Your next opportunity starts with a plan.</div>
+              <div class="hero-copy">Discover internships and early-career roles that match your direction. Understand the skills you need, organise your applications, and take your next step with confidence.</div>
+              <div style="margin-top:17px"><span class="tag">Discover</span><span class="tag">Prepare</span><span class="tag">Apply</span><span class="tag">Track</span></div>
+            </div>
+            <div class="hero-journey">
+              <div class="hero-journey-title">Your career journey</div>
+              <div class="hero-stage"><span class="hero-stage-num">01</span><div><strong>Discover what fits</strong><small>Explore relevant opportunities</small></div></div>
+              <div class="hero-stage"><span class="hero-stage-num">02</span><div><strong>Prepare with purpose</strong><small>Build skills for your target role</small></div></div>
+              <div class="hero-stage"><span class="hero-stage-num">03</span><div><strong>Keep moving forward</strong><small>Shortlist, apply and track progress</small></div></div>
+            </div>
+          </div>
+        </div>
         """,
         unsafe_allow_html=True,
     )
