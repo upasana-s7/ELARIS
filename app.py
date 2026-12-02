@@ -219,7 +219,7 @@ for col, nav_item in zip(nav_cols,NAV):
             st.session_state["main_nav"] = nav_item
             st.rerun()
 st.markdown('</div>',unsafe_allow_html=True)
-page = current_page
+page = {"Career Companion": "Career companion", "My Profile": "My profile"}.get(current_page, current_page)
 with st.sidebar:
     st.markdown('<div class="brand-row"><div class="brand-symbol">✳</div><div><div class="brand-word">ELARIS</div><div class="brand-caption">Workspace settings</div></div></div>',unsafe_allow_html=True)
     st.markdown("**Your focus**")
