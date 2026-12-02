@@ -210,9 +210,10 @@ if "nav_target" in st.session_state:
     if target in NAV:
         st.session_state["main_nav"] = target
 current_page = st.session_state.get("main_page", st.session_state.get("main_nav", "Overview"))
-if current_page not in NAV and current_page != "Opportunity details":
+legacy_opportunity_pages = {"Saved opportunities", "Application tracker"}
+if current_page not in NAV and current_page != "Opportunity details" and current_page not in legacy_opportunity_pages:
     current_page = "Overview"
-active_nav = "Discover" if current_page == "Opportunity details" else current_page
+active_nav = "Discover" if current_page == "Opportunity details" else ("My Opportunities" if current_page in legacy_opportunity_pages else current_page)
 with st.container(key="workspace_nav"):
     nav_cols = st.columns(len(NAV),gap="small")
     for col, nav_item in zip(nav_cols,NAV):
@@ -390,8 +391,17 @@ elif page == "My Opportunities":
     st.markdown('<div class="eyebrow">Your workspace</div>',unsafe_allow_html=True)
     st.title("My Opportunities")
     st.markdown('<div class="section-intro">Your saved shortlist and application tracker will come together here in the next review cycle. Your existing saved records remain in the database.</div>',unsafe_allow_html=True)
-    st.info("This section is being consolidated in the next review cycle. Your saved records and application progress remain preserved.")
+    st.info("The combined shortlist and application workspace is planned for the next review cycle. Your current saved records and tracker remain available below.")
     st.caption(f"{len(saved_items)} opportunity record(s) currently saved.")
+    shortlist_col, tracker_col = st.columns(2)
+    with shortlist_col:
+        if st.button("Open saved shortlist →", use_container_width=True):
+            st.session_state["main_page"] = "Saved opportunities"
+            st.rerun()
+    with tracker_col:
+        if st.button("Open application tracker →", use_container_width=True):
+            st.session_state["main_page"] = "Application tracker"
+            st.rerun()
 elif page == "Saved opportunities":
     st.markdown('<div class="eyebrow">Your shortlist</div>', unsafe_allow_html=True)
     st.title("Opportunities you want to pursue.")
