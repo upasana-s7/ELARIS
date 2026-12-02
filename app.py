@@ -256,9 +256,17 @@ st.markdown(
       display:flex; gap:5px!important; flex-wrap:wrap!important; align-items:center;
     }
     [data-testid="stRadio"] div[role="radiogroup"] label {
-      border:1px solid transparent; border-radius:10px; padding:9px 13px!important;
+      display:flex!important; align-items:center; border:1px solid transparent;
+      border-radius:10px; padding:9px 13px!important;
       background:transparent; transition:all .18s ease; margin:0!important;
     }
+    /* Hide Streamlit's native radio indicator: navigation should read as tabs, not form controls. */
+    [data-testid="stRadio"] label[data-baseweb="radio"] > div:first-child,
+    [data-testid="stRadio"] label[data-baseweb="radio"] > div:first-child svg {
+      display:none!important; width:0!important; min-width:0!important; margin:0!important;
+    }
+    [data-testid="stRadio"] label[data-baseweb="radio"] > div:last-child { padding-left:0!important; }
+    .stButton>button[kind="primary"],.stButton>button[kind="primary"] p { color:#fff!important; }
     [data-testid="stRadio"] div[role="radiogroup"] label:hover {
       background:#f5f7fc; border-color:#e8edf5;
     }
@@ -507,19 +515,6 @@ profile = current_profile()
 
 # ---------- Overview ----------
 if page == "Overview":
-    if not get_profile():
-        st.markdown(
-            """
-            <div class="setup-banner">
-              <div><strong>Start by setting up your profile</strong>
-              <p>Add your education, interests and career direction so ELARIS can tailor your discovery and preparation workspace.</p></div>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-        if st.button("Set up my profile →", key="first_profile_setup", type="primary"):
-            st.session_state["nav_target"] = "My profile"
-            st.rerun()
     st.markdown(
         """
         <div class="hero">
@@ -541,6 +536,19 @@ if page == "Overview":
         """,
         unsafe_allow_html=True,
     )
+    if not get_profile():
+        st.markdown(
+            """
+            <div class="setup-banner">
+              <div><strong>Make ELARIS work for you</strong>
+              <p>Add your education, interests and career direction to personalise opportunity discovery and preparation.</p></div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+        if st.button("Set up my profile →", key="first_profile_setup", type="primary"):
+            st.session_state["nav_target"] = "My profile"
+            st.rerun()
     applied_count = sum(1 for x in saved_items if x.get("status") in ["Applied", "Assessment", "Interview", "Selected", "Rejected"])
     active_count = sum(1 for x in saved_items if x.get("status") not in ["Rejected", "Withdrawn", "Expired", "Selected"])
     interview_count = sum(1 for x in saved_items if x.get("status") == "Interview")
