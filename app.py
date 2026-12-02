@@ -71,11 +71,11 @@ st.markdown(
     .brand-caption{color:#8390a2;font-size:9px;letter-spacing:.15em;text-transform:uppercase;margin-top:5px}
     .topbar-divider{width:1px;height:36px;flex:0 0 1px;background:var(--line);margin:0 5px 0 12px}
     .topbar-promise{min-width:0;color:#65748b;font-size:.84rem;line-height:1.45}
-    .workspace-nav{display:flex;gap:7px;align-items:center;flex-wrap:wrap;padding:8px;margin:0 0 24px;border:1px solid #e5eaf2;border-radius:15px;background:rgba(255,255,255,.92);box-shadow:0 4px 16px rgba(26,43,72,.035)}
-    .workspace-nav [data-testid="stButton"]{margin:0}
-    .workspace-nav .stButton>button{min-height:42px;padding:.55rem 1rem;border:1px solid transparent;border-radius:10px;background:transparent;color:#526078;font-weight:650;white-space:nowrap;box-shadow:none}
-    .workspace-nav .stButton>button:hover{background:#f5f7fc;border-color:#e8edf5;color:var(--blue)}
-    .workspace-nav .stButton>button[kind="primary"]{background:var(--blue-soft);border-color:#dbe3ff;color:#3154c9;box-shadow:none}
+    .st-key-workspace_nav{display:flex;gap:7px;align-items:center;flex-wrap:wrap;padding:8px;margin:0 0 24px;border:1px solid #e5eaf2;border-radius:15px;background:rgba(255,255,255,.92);box-shadow:0 4px 16px rgba(26,43,72,.035)}
+    .st-key-workspace_nav [data-testid="stButton"]{margin:0}
+    .st-key-workspace_nav .stButton>button{min-height:42px;padding:.55rem 1rem;border:1px solid transparent;border-radius:10px;background:transparent;color:#526078;font-weight:650;white-space:nowrap;box-shadow:none}
+    .st-key-workspace_nav .stButton>button:hover{background:#f5f7fc;border-color:#e8edf5;color:var(--blue)}
+    .st-key-workspace_nav .stButton>button[kind="primary"]{background:var(--blue-soft);border-color:#dbe3ff;color:#3154c9;box-shadow:none}
     .eyebrow{color:var(--blue);font-size:.7rem;font-weight:800;letter-spacing:.16em;text-transform:uppercase;margin-bottom:7px}
     .section-intro{color:#6d7b8e;max-width:780px;line-height:1.65;margin-top:-.2rem;margin-bottom:1.25rem}
     .hero{color:#fff;border:0;border-radius:25px;padding:2.3rem 2.4rem;margin:0 0 1.4rem;background:radial-gradient(circle at 84% 18%,rgba(128,151,255,.3),transparent 16rem),linear-gradient(115deg,#14264a 0%,#203c78 58%,#3154a6 100%);box-shadow:0 18px 42px rgba(24,45,91,.15)}
@@ -104,7 +104,7 @@ st.markdown(
     .score-number{font-family:'Manrope',sans-serif;font-size:1.7rem;font-weight:800;line-height:1.1;color:var(--blue)}
     hr{border-color:var(--line)}
     @media(max-width:850px){.hero-grid{grid-template-columns:1fr;gap:20px}}
-    @media(max-width:760px){section.main>div.block-container{padding:4.1rem .9rem 3rem}.topbar-brand{min-height:72px;padding:11px 13px;gap:10px;border-radius:15px}.brand-symbol{width:40px;height:40px;flex-basis:40px;border-radius:12px}.brand-word{font-size:19px}.brand-caption{font-size:8px;letter-spacing:.12em}.topbar-divider,.topbar-promise{display:none}.workspace-nav{overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}.workspace-nav::-webkit-scrollbar{display:none}.workspace-nav [data-testid="stButton"]{flex:0 0 auto}.workspace-nav .stButton>button{padding:.5rem .72rem;font-size:.78rem}.hero{padding:1.55rem 1.3rem;border-radius:19px}.hero-title{font-size:2.2rem;overflow-wrap:anywhere}[data-testid="stMetric"]{min-height:90px;padding:12px}[data-testid="stMetricValue"]{font-size:1.5rem!important}}
+    @media(max-width:760px){section.main>div.block-container{padding:4.1rem .9rem 3rem}.topbar-brand{min-height:72px;padding:11px 13px;gap:10px;border-radius:15px}.brand-symbol{width:40px;height:40px;flex-basis:40px;border-radius:12px}.brand-word{font-size:19px}.brand-caption{font-size:8px;letter-spacing:.12em}.topbar-divider,.topbar-promise{display:none}.st-key-workspace_nav{overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}.st-key-workspace_nav::-webkit-scrollbar{display:none}.st-key-workspace_nav [data-testid="stButton"]{flex:0 0 auto}.st-key-workspace_nav .stButton>button{padding:.5rem .72rem;font-size:.78rem}.hero{padding:1.55rem 1.3rem;border-radius:19px}.hero-title{font-size:2.2rem;overflow-wrap:anywhere}[data-testid="stMetric"]{min-height:90px;padding:12px}[data-testid="stMetricValue"]{font-size:1.5rem!important}}
     </style>
     """,
     unsafe_allow_html=True,
@@ -210,15 +210,14 @@ current_page = st.session_state.get("main_page", st.session_state.get("main_nav"
 if current_page not in NAV and current_page != "Opportunity details":
     current_page = "Overview"
 active_nav = "Discover" if current_page == "Opportunity details" else current_page
-st.markdown('<div class="workspace-nav">',unsafe_allow_html=True)
-nav_cols = st.columns(len(NAV),gap="small")
-for col, nav_item in zip(nav_cols,NAV):
-    with col:
-        if st.button(nav_item,key=f"nav_{nav_item}",type="primary" if active_nav == nav_item else "secondary",use_container_width=True):
-            st.session_state["main_page"] = nav_item
-            st.session_state["main_nav"] = nav_item
-            st.rerun()
-st.markdown('</div>',unsafe_allow_html=True)
+with st.container(key="workspace_nav"):
+    nav_cols = st.columns(len(NAV),gap="small")
+    for col, nav_item in zip(nav_cols,NAV):
+        with col:
+            if st.button(nav_item,key=f"nav_{nav_item}",type="primary" if active_nav == nav_item else "secondary",use_container_width=True):
+                st.session_state["main_page"] = nav_item
+                st.session_state["main_nav"] = nav_item
+                st.rerun()
 page = {"Career Companion": "Career companion", "My Profile": "My profile"}.get(current_page, current_page)
 with st.sidebar:
     st.markdown('<div class="brand-row"><div class="brand-symbol">✳</div><div><div class="brand-word">ELARIS</div><div class="brand-caption">Workspace settings</div></div></div>',unsafe_allow_html=True)
@@ -313,7 +312,7 @@ elif page == "Discover":
         st.markdown("---")
         result_items=result.get("opportunities",[])
         st.markdown("### Research results")
-        sort_order=st.selectbox("Sort results",["Best fit first","Deadline first","Recently found"],key="discover_sort")
+        sort_order=st.selectbox("Sort results",["Best fit first","Deadline first","As found"],key="discover_sort")
         if sort_order=="Best fit first": result_items=sorted(result_items,key=lambda x:x.get("fit_score") if isinstance(x.get("fit_score"),(int,float)) else -1,reverse=True)
         elif sort_order=="Deadline first": result_items=sorted(result_items,key=lambda x:str(x.get("deadline") or "zzzz"))
         st.caption(f"{len(result_items)} opportunity record(s) returned. Missing details remain marked as not specified; confirm requirements with the original source.")
