@@ -329,6 +329,149 @@ st.markdown(
       [data-testid="stRadio"] div[role="radiogroup"] label p { font-size:.76rem!important; }
     }
 
+
+    /* ---------- Final layout pass: safe space below Streamlit chrome ---------- */
+    [data-testid="stHeader"] {
+      background: transparent !important;
+      height: 3.5rem !important;
+      z-index: 2 !important;
+    }
+    [data-testid="stToolbar"] {
+      background: transparent !important;
+    }
+    section.main > div.block-container {
+      max-width: 1320px !important;
+      padding-top: 4.65rem !important;
+      padding-bottom: 4rem !important;
+      padding-left: clamp(1rem, 3vw, 2.5rem) !important;
+      padding-right: clamp(1rem, 3vw, 2.5rem) !important;
+    }
+    .topbar-brand {
+      box-sizing: border-box;
+      width: 100%;
+      min-height: 82px;
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      padding: 15px 20px !important;
+      margin: 0 0 16px !important;
+      overflow: visible;
+      position: relative;
+      z-index: 1;
+    }
+    .topbar-brand > div:nth-child(2) {
+      min-width: 0;
+      flex: 0 0 auto;
+    }
+    .topbar-brand .brand-word {
+      display: block;
+      line-height: 1.15;
+      color: #17243a !important;
+    }
+    .topbar-brand .brand-caption {
+      display: block;
+      line-height: 1.35;
+      margin-top: 5px;
+      white-space: nowrap;
+    }
+    .topbar-divider {
+      flex: 0 0 1px;
+      height: 36px;
+      margin: 0 5px 0 12px !important;
+    }
+    .topbar-promise {
+      min-width: 0;
+      line-height: 1.45;
+      overflow-wrap: anywhere;
+    }
+    /* Navigation remains a single clean row on desktop and scrolls on small screens. */
+    [data-testid="stRadio"] {
+      width: 100%;
+      box-sizing: border-box;
+      overflow-x: auto;
+      overflow-y: hidden;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+    }
+    [data-testid="stRadio"]::-webkit-scrollbar { display: none; }
+    [data-testid="stRadio"] div[role="radiogroup"] {
+      width: max-content;
+      min-width: 100%;
+      flex-wrap: nowrap !important;
+      white-space: nowrap;
+    }
+    [data-testid="stRadio"] div[role="radiogroup"] label {
+      flex: 0 0 auto;
+      min-height: 40px;
+    }
+    [data-testid="stRadio"] div[role="radiogroup"] label p {
+      line-height: 1.25 !important;
+    }
+    /* Consistent form surfaces and readable focus states. */
+    [data-testid="stForm"] {
+      background: rgba(255,255,255,.72);
+      border: 1px solid #e5eaf2;
+      border-radius: 18px;
+      padding: clamp(14px, 2vw, 24px);
+    }
+    [data-testid="stTextInput"] label,
+    [data-testid="stTextArea"] label,
+    [data-testid="stSelectbox"] label,
+    [data-testid="stMultiSelect"] label,
+    [data-testid="stSlider"] label,
+    [data-testid="stSelectSlider"] label {
+      color: #34435a !important;
+      font-weight: 650 !important;
+    }
+    .stButton > button, .stLinkButton > a {
+      font-weight: 650 !important;
+      transition: transform .16s ease, box-shadow .16s ease, background .16s ease !important;
+    }
+    .stButton > button:hover, .stLinkButton > a:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 16px rgba(28,43,68,.08) !important;
+    }
+    [data-testid="stAlert"] {
+      border-radius: 13px;
+    }
+    .hero-grid { min-width: 0; }
+    .hero-inner, .hero-journey { min-width: 0; }
+    @media (max-width: 760px) {
+      section.main > div.block-container {
+        padding-top: 4.15rem !important;
+        padding-left: .9rem !important;
+        padding-right: .9rem !important;
+      }
+      .topbar-brand {
+        min-height: 72px;
+        padding: 11px 13px !important;
+        gap: 10px;
+        border-radius: 15px;
+      }
+      .topbar-brand .brand-symbol {
+        width: 40px !important;
+        height: 40px !important;
+        flex-basis: 40px !important;
+        border-radius: 12px !important;
+      }
+      .topbar-brand .brand-word { font-size: 19px !important; }
+      .topbar-brand .brand-caption {
+        font-size: 8px !important;
+        letter-spacing: .12em !important;
+      }
+      .topbar-divider, .topbar-promise { display: none !important; }
+      [data-testid="stRadio"] { margin-bottom: 13px !important; }
+      [data-testid="stRadio"] div[role="radiogroup"] label {
+        padding: 7px 10px !important;
+      }
+      .hero-title { overflow-wrap: anywhere; }
+      [data-testid="stForm"] { padding: 13px; }
+    }
+    @media (min-width: 761px) and (max-width: 1050px) {
+      .topbar-promise { font-size: .76rem; }
+      .topbar-divider { margin-left: 5px !important; margin-right: 5px !important; }
+      [data-testid="stRadio"] div[role="radiogroup"] label { padding: 8px 10px !important; }
+    }
     </style>
     """,
     unsafe_allow_html=True,
