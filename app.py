@@ -339,20 +339,32 @@ elif page == "Opportunity details":
 
 # ---------- Saved opportunities ----------
 elif page == "My Opportunities":
-    st.markdown('<div class="eyebrow">Your workspace</div>',unsafe_allow_html=True)
+    st.markdown('<div class="eyebrow">YOUR SHORTLIST & APPLICATIONS</div>',unsafe_allow_html=True)
     st.title("My Opportunities")
-    st.markdown('<div class="section-intro">Your saved shortlist and application tracker will come together here in the next review cycle. Your existing saved records remain in the database.</div>',unsafe_allow_html=True)
-    st.info("The combined shortlist and application workspace is planned for the next review cycle. Your current saved records and tracker remain available below.")
-    st.caption(f"{len(saved_items)} opportunity record(s) currently saved.")
-    shortlist_col, tracker_col = st.columns(2)
-    with shortlist_col:
-        if st.button("Open saved shortlist →", use_container_width=True):
-            st.session_state["main_page"] = "Saved opportunities"
-            st.rerun()
-    with tracker_col:
-        if st.button("Open application tracker →", use_container_width=True):
-            st.session_state["main_page"] = "Application tracker"
-            st.rerun()
+    st.markdown('<div class="section-intro">Keep the listings that matter close. Review requirements, revisit your AI match and update your application progress when you are ready.</div>',unsafe_allow_html=True)
+    applied=sum(1 for x in saved_items if x.get("status") not in ["Saved","Interested"])
+    interview_count=sum(1 for x in saved_items if x.get("status")=="Interview")
+    m1,m2,m3=st.columns(3);m1.metric("Saved",len(saved_items));m2.metric("In progress",applied);m3.metric("Interviews",interview_count)
+    action_col,filter_col=st.columns([1,2])
+    with action_col:
+        if st.button("Open application tracker →",type="primary",use_container_width=True):
+            st.session_state["main_page"]="Application tracker";st.rerun()
+    with filter_col:
+        filter_status=st.selectbox("Filter by status",["All"]+STATUSES,key="my_opportunities_filter")
+    filtered=[x for x in saved_items if filter_status=="All" or x.get("status")==filter_status]
+    st.caption(f"Showing {len(filtered)} of {len(saved_items)} saved opportunities.")
+    if not filtered:
+        st.info("No opportunities here yet. Discover listings and save the ones you want to revisit.")
+        if st.button("Discover opportunities →",key="empty_saved_discover"):
+            st.session_state["main_page"]="Discover";st.session_state["main_nav"]="Discover";st.rerun()
+    else:
+        for item in filtered:
+            render_opportunity(item,f"my_saved_{item['id']}")
+            st.caption(f"Status: {item.get('status','Saved')} · Saved {item.get('created_at','')}")
+            if st.button("Remove from My Opportunities",key=f"remove_saved_{item['id']}"):
+                if delete_opportunity(item["id"]):
+                    st.success("Removed from your shortlist and tracker.");st.rerun()
+                else: st.warning("This opportunity was already removed.")
 elif page == "Saved opportunities":
     st.markdown('<div class="eyebrow">Your shortlist</div>', unsafe_allow_html=True)
     st.title("Opportunities you want to pursue.")
