@@ -22,7 +22,7 @@ Hackathons, general competitions, general scholarships and senior-level hiring a
 ## Product experience
 
 - **Guided profile setup:** education stage, field, experience, skills, relevant projects, interests, location, work preferences and career direction, reused for opportunity matching.
-- **Workspace dashboard:** profile completion, live counts from saved records and a contextual next-step action.
+- **Overview:** saved-opportunity and application counts, recent listings and a clear path into discovery.
 - **Opportunity detail view:** a dedicated review page for eligibility, skills, compensation, deadline, fit guidance, source evidence and unknown details.
 - **Opportunity discovery:** natural-language research brief with category, location, experience, work-mode and compensation preferences.
 - **Evidence-led results:** source links, eligibility, skills, deadlines, fit explanation, verification status and unknown details.
@@ -67,7 +67,7 @@ ELARIS/
 ├── models/
 │   └── opportunity.py
 ├── tests/
-│   └── test_opportunity.py
+│   ├── test_opportunity.py\n│   └── test_readiness.py
 └── tools/
     └── web_search.py
 ~~~
