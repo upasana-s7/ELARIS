@@ -199,38 +199,28 @@ profile = current_profile()
 
 # ---------- Overview ----------
 if page == "Overview":
-    greeting_name = profile.get("name","").strip()
-    greeting = f", {escape(greeting_name)}" if greeting_name else ""
-    st.markdown(f"""<div class="hero"><div class="hero-grid"><div class="hero-inner"><div class="eyebrow">Your career workspace</div><div class="hero-title">Make your next move{greeting} with clarity.</div><div class="hero-copy">Discover meaningful early-career opportunities, understand what they ask for, and keep your preparation organised in one place.</div><div style="margin-top:17px"><span class="tag">Discover</span><span class="tag">Prepare</span><span class="tag">Apply</span><span class="tag">Track</span></div></div><div class="hero-journey"><div class="hero-journey-title">A simple path forward</div><div class="hero-stage"><span class="hero-stage-num">01</span><div><strong>Discover</strong><small>Explore opportunities that fit your direction</small></div></div><div class="hero-stage"><span class="hero-stage-num">02</span><div><strong>Prepare</strong><small>Understand skills and plan your next steps</small></div></div><div class="hero-stage"><span class="hero-stage-num">03</span><div><strong>Move forward</strong><small>Save, apply and track at your own pace</small></div></div></div></div></div>""",unsafe_allow_html=True)
-    active_apps = sum(1 for x in saved_items if x.get("status") in ["Applied","Assessment","Interview"])
-    interviews = sum(1 for x in saved_items if x.get("status") == "Interview")
-    metrics = st.columns(3)
-    metrics[0].metric("Saved opportunities",len(saved_items))
-    metrics[1].metric("Active applications",active_apps)
-    metrics[2].metric("Interviews",interviews)
-    st.markdown("### Pick up where you left off")
-    if not get_profile():
-        next_title,next_copy,next_page = "Add a few profile details","Your profile is optional, but adding your study stage, interests and career direction helps personalise discovery.","My Profile"
-    elif not saved_items:
-        next_title,next_copy,next_page = "Find your first opportunity","Explore internships, fresher roles, student programmes or credible career-development programmes.","Discover"
-    elif active_apps:
-        next_title,next_copy,next_page = "Review your application progress","Check upcoming interview dates and update your next actions.","My Opportunities"
-    else:
-        next_title,next_copy,next_page = "Review your saved opportunities","Revisit eligibility, confirm details with the source and decide what to prepare for next.","My Opportunities"
-    with st.container(border=True):
-        st.markdown(f"**{next_title}**")
-        st.write(next_copy)
-        c1,c2 = st.columns(2)
-        with c1:
-            if st.button("Continue →",key="overview_continue",type="primary",use_container_width=True):
-                st.session_state["main_page"]=next_page;st.session_state["main_nav"]=next_page;st.rerun()
-        with c2:
-            if st.button("Explore opportunities",key="overview_explore",use_container_width=True):
+    greeting_name=profile.get("name","").strip()
+    greeting=f", {escape(greeting_name)}" if greeting_name else ""
+    st.markdown(f"""<div class="hero"><div class="hero-grid"><div><div class="eyebrow">A clearer way to find your next opportunity</div><div class="hero-title">Find the right opportunity{greeting}.</div><div class="hero-copy">Explore internships and early-career roles, see what each one asks for, and understand how your profile lines up before you apply.</div></div><div class="hero-panel"><div class="hero-panel-title">Your journey, kept simple</div><div class="hero-step"><span class="hero-step-num">01</span><div><strong>Discover</strong><small>Browse relevant listings</small></div></div><div class="hero-step"><span class="hero-step-num">02</span><div><strong>Understand your match</strong><small>See strengths and gaps with AI</small></div></div><div class="hero-step"><span class="hero-step-num">03</span><div><strong>Save & track</strong><small>Keep promising roles in one place</small></div></div></div></div></div>""",unsafe_allow_html=True)
+    active_apps=sum(1 for x in saved_items if x.get("status") in ["Applied","Assessment","Interview"])
+    interviews=sum(1 for x in saved_items if x.get("status")=="Interview")
+    metrics=st.columns(3);metrics[0].metric("Saved opportunities",len(saved_items));metrics[1].metric("Applications in progress",active_apps);metrics[2].metric("Interviews",interviews)
+    st.markdown("### Start exploring")
+    left,right=st.columns([1.2,1])
+    with left:
+        with st.container(border=True):
+            st.markdown('<div class="eyebrow">DISCOVER</div><h3>Find opportunities that fit your direction</h3><p>Search internships, entry-level roles and student programmes with clear filters and source links.</p>',unsafe_allow_html=True)
+            if st.button("Explore opportunities →",key="overview_discover",type="primary",use_container_width=True):
                 st.session_state["main_page"]="Discover";st.session_state["main_nav"]="Discover";st.rerun()
+    with right:
+        with st.container(border=True):
+            st.markdown('<div class="eyebrow">AI READINESS</div><h3>Know where you stand</h3><p>Compare your profile with a specific listing. See matching requirements, gaps and unknowns — without a false promise of selection.</p>',unsafe_allow_html=True)
+            if st.button("Complete my profile →",key="overview_profile",use_container_width=True):
+                st.session_state["main_page"]="My Profile";st.session_state["main_nav"]="My Profile";st.rerun()
     if saved_items:
         st.markdown("### Recently saved")
         for item in saved_items[:3]: render_opportunity(item,f"overview_{item['id']}")
-
+    else: st.caption("Your saved listings will appear here when you find an opportunity worth keeping.")
 
 # ---------- Discover ----------
 elif page == "Discover":
