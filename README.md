@@ -35,7 +35,7 @@ Career Companion's initial skill snapshot is based on user-entered self-assessme
 
 ## Research workflow and APIs
 
-Gemini creates focused research plans and evaluates fit. Olostep Search discovers source links and Olostep Scrape extracts page content from a limited shortlist. ELARIS preserves original source URLs and displays missing details rather than inventing them.
+Groq creates focused research plans and evaluates opportunity fit. Olostep Search discovers source links and Olostep Scrape extracts page content from a limited shortlist. ELARIS preserves original source URLs and displays missing details rather than inventing them.
 
 The Olostep adapter limits search results and page extraction to control usage. A successful scrape means page text was retrieved; it does not guarantee every opportunity claim is accurate or current. Users should inspect original sources before applying.
 
@@ -44,7 +44,7 @@ API checks are manual and are not run automatically. The Olostep connection chec
 ## Technology
 
 - Python and Streamlit
-- Google Gemini API (google-genai)
+- Groq API (Groq Python SDK; openai/gpt-oss-20b)
 - Olostep Search and Scrape API
 - SQLite
 - GitHub
@@ -86,7 +86,8 @@ ELARIS/
 5. Copy .env.example to .env and add your own keys:
 
    ~~~env
-   GEMINI_API_KEY=your_gemini_api_key
+   GROQ_API_KEY=your_groq_api_key
+   GROQ_MODEL=openai/gpt-oss-20b
    OLOSTEP_API_KEY=your_olostep_api_key
    ~~~
 
@@ -117,7 +118,7 @@ Never commit your real .env file or expose API keys in source code, screenshots,
 
 ## Build status
 
-- [x] Gemini planning and fit-evaluation modules
+- [x] Groq planning and fit-evaluation modules
 - [x] Olostep search and page-extraction adapter
 - [x] Opportunity schema and source-evidence handling
 - [x] Streamlit career workspace and journey-based navigation
