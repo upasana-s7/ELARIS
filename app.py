@@ -224,49 +224,50 @@ if page == "Overview":
 
 # ---------- Discover ----------
 elif page == "Discover":
-    st.markdown('<div class="eyebrow">Explore · Discover</div>',unsafe_allow_html=True)
-    st.title("Find opportunities worth pursuing.")
-    st.markdown('<div class="section-intro">Search internships, entry-level roles, student programmes and credible career-development opportunities for students, freshers and early-career professionals.</div>',unsafe_allow_html=True)
-    filters = st.columns(5)
-    with filters[0]: category=st.selectbox("Opportunity type",CATEGORIES,key="discover_category")
-    with filters[1]: location=st.selectbox("Location",["India","Remote / Anywhere","International","Bengaluru","Other"],key="discover_location")
-    with filters[2]: experience=st.selectbox("Experience",["Beginner / No experience","Student","Fresher","0–3 years"],key="discover_experience")
-    with filters[3]: work_mode=st.multiselect("Work mode",["Remote","Hybrid","On-site"],default=profile.get("work_mode",["Remote"]),key="discover_work_mode")
-    with filters[4]: compensation=st.selectbox("Compensation",["Any","Paid only","Unpaid is okay"],key="discover_compensation")
-    default_brief=st.session_state.get("last_request",f"Find {category.lower()} for a {profile.get('education','college student')} interested in {profile.get('target_role','career opportunities')}, located in {location}. Experience: {experience}. Work mode: {', '.join(work_mode) or 'Any'}. Compensation: {compensation}.")
-    request=st.text_area("Describe the opportunity you want",value=default_brief,height=95,placeholder="Example: Find beginner-friendly remote data analyst internships in India that accept second-year students.",key="discover_request")
-    search_col,note_col=st.columns([1,2])
-    with search_col: search_clicked=st.button("Search opportunities →",type="primary",use_container_width=True)
-    with note_col: st.caption("Research runs when you search. Nothing is saved until you choose to save it.")
-    if search_clicked:
-        if not request.strip(): st.warning("Add a short search description first.")
-        elif missing_api_keys(): st.error("Search needs the Groq and Olostep API keys. The rest of your workspace remains available.")
-        else:
-            filter_context=(f"Structured filters selected by the user: category={category}; location={location}; experience={experience}; work_mode={', '.join(work_mode) if work_mode else 'Any'}; compensation={compensation}; target career={profile.get('target_role','Not specified')}; interests={', '.join(profile.get('interests',[])) or 'Not specified'}.")
-            enriched=f"{request.strip()}\n{filter_context}\nExclude hackathons, general competitions, general scholarships and senior roles. Respect the structured filters as constraints; do not silently ignore them."
-            try:
-                with st.spinner("ELARIS is researching listings and reviewing source evidence..."): result=run_research(enriched)
-                st.session_state["last_result"]=result
-                st.session_state["last_request"]=request.strip()
-                st.session_state["last_search_filters"]={"category":category,"location":location,"experience":experience,"work_mode":work_mode,"compensation":compensation}
-                st.rerun()
-            except Exception as exc: st.error(f"Research could not be completed: {exc}")
-    result=st.session_state.get("last_result")
-    if result:
-        st.markdown("---")
-        result_items=result.get("opportunities",[])
-        st.markdown("### Research results")
-        sort_order=st.selectbox("Sort results",["Best fit first","Deadline first","As found"],key="discover_sort")
-        if sort_order=="Best fit first": result_items=sorted(result_items,key=lambda x:x.get("fit_score") if isinstance(x.get("fit_score"),(int,float)) else -1,reverse=True)
-        elif sort_order=="Deadline first": result_items=sorted(result_items,key=lambda x:str(x.get("deadline") or "zzzz"))
-        st.caption(f"{len(result_items)} opportunity record(s) returned. Missing details remain marked as not specified; confirm requirements with the original source.")
-        with st.expander("View research plan and activity"):
-            plan=result.get("plan",{});st.write(plan.get("summary","Search plan"))
-            for query in plan.get("search_queries",[]): st.markdown(f"- {query}")
-            for event in result.get("activity",[]): st.write("· "+str(event))
-        for idx,item in enumerate(result_items): render_opportunity(item,f"result_{idx}",show_save=True)
-        if not result_items: st.info("No matching opportunities were returned. Try broadening your location, experience level or search terms.")
-
+    st.markdown('<div class="eyebrow">DISCOVER OPPORTUNITIES</div>',unsafe_allow_html=True)
+    st.title("Find a role that feels right.")
+    st.markdown('<div class="section-intro">Explore internships, entry-level jobs and student programmes. Narrow the field, then open a listing to review its requirements and AI match.</div>',unsafe_allow_html=True)
+    filter_col,results_col=st.columns([0.82,2.18],gap="large")
+    with filter_col:
+        with st.container(border=True):
+            st.markdown("### Refine your search")
+            category=st.selectbox("Opportunity type",CATEGORIES,key="discover_category")
+            location=st.selectbox("Location",["India","Remote / Anywhere","International","Bengaluru","Other"],key="discover_location")
+            experience=st.selectbox("Experience level",["Beginner / No experience","Student","Fresher","0–3 years"],key="discover_experience")
+            work_mode=st.multiselect("Work mode",["Remote","Hybrid","On-site"],default=profile.get("work_mode",["Remote"]),key="discover_work_mode")
+            compensation=st.selectbox("Compensation",["Any","Paid only","Unpaid is okay"],key="discover_compensation")
+            st.caption("Filters guide the AI research brief. Always confirm details with the original listing.")
+    with results_col:
+        st.markdown('<div class="eyebrow">PERSONALISED DISCOVERY</div><div class="result-count">Your next opportunity is out there.</div>',unsafe_allow_html=True)
+        default_brief=st.session_state.get("last_request",f"Find {category.lower()} for a {profile.get('education','college student')} interested in {profile.get('target_role','career opportunities')}, located in {location}. Experience: {experience}. Work mode: {', '.join(work_mode) or 'Any'}. Compensation: {compensation}.")
+        request=st.text_area("What are you looking for?",value=default_brief,height=85,placeholder="Example: Beginner-friendly remote data analyst internships in India that accept second-year students.",key="discover_request")
+        search_clicked=st.button("✦  Search opportunities",type="primary",use_container_width=True)
+        st.caption("Research runs only when you search. Nothing is saved until you choose to save it.")
+        if search_clicked:
+            if not request.strip(): st.warning("Add a short search description first.")
+            elif missing_api_keys(): st.error("Search needs both Groq and Olostep API keys. Your saved listings remain available.")
+            else:
+                filter_context=f"Structured filters: category={category}; location={location}; experience={experience}; work_mode={', '.join(work_mode) if work_mode else 'Any'}; compensation={compensation}; target role={profile.get('target_role','Not specified')}; interests={', '.join(profile.get('interests',[])) or 'Not specified'}."
+                enriched=f"{request.strip()}\n{filter_context}\nRespect the structured filters. Exclude hackathons, general competitions, general scholarships and senior roles."
+                try:
+                    with st.spinner("Searching sources and reviewing opportunity details..."): result=run_research(enriched)
+                    st.session_state["last_result"]=result;st.session_state["last_request"]=request.strip();st.rerun()
+                except Exception as exc: st.error(f"Research could not be completed: {exc}")
+        result=st.session_state.get("last_result")
+        if result:
+            st.markdown("---")
+            result_items=result.get("opportunities",[])
+            sort_order=st.selectbox("Sort listings",["Best fit first","Deadline first","As found"],key="discover_sort")
+            if sort_order=="Best fit first": result_items=sorted(result_items,key=lambda x:x.get("fit_score") if isinstance(x.get("fit_score"),(int,float)) else -1,reverse=True)
+            elif sort_order=="Deadline first": result_items=sorted(result_items,key=lambda x:str(x.get("deadline") or "zzzz"))
+            st.markdown(f'<div class="result-count">{len(result_items)} <span style="font-size:1rem;font-weight:600;color:#827c98">opportunities found</span></div>',unsafe_allow_html=True)
+            st.caption("Unknown details are shown as unknown, not guessed. Review original sources before applying.")
+            with st.expander("Research activity"):
+                plan=result.get("plan",{});st.write(plan.get("summary","Search plan"))
+                for query in plan.get("search_queries",[]): st.markdown(f"- {query}")
+                for event in result.get("activity",[]): st.write("· "+str(event))
+            for idx,item in enumerate(result_items): render_opportunity(item,f"result_{idx}",show_save=True)
+            if not result_items: st.info("No matching listings were returned. Try broadening one or two filters.")
 
 # ---------- Opportunity details ----------
 elif page == "Opportunity details":
