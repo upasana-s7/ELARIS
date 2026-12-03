@@ -18,6 +18,7 @@ from database.db import (
     update_opportunity_tracking,
 )
 from agent.workflow import run_research
+from agent.readiness import analyze_readiness
 
 
 st.set_page_config(
@@ -30,7 +31,7 @@ initialize_database()
 
 # ---------- Product language and design ----------
 # Navigation follows the user's journey rather than the order in which pages were built.
-NAV = ["Overview", "Discover", "Career Companion", "My Opportunities", "My Profile"]
+NAV = ["Overview", "Discover", "My Opportunities", "My Profile"]
 CATEGORIES = [
     "Internships",
     "Entry-level jobs",
@@ -108,6 +109,7 @@ def profile_defaults():
         "interests": ["Data", "Technology"],
         "target_role": "Data Analyst",
         "career_goal": "",
+        "skills_text": "",
         "skills": {},
     }
 
@@ -131,92 +133,63 @@ def status_badge(status):
 
 
 def render_opportunity(item, key, show_save=False):
+    skills = item.get("skills") or []
+    chips = "".join(f'<span class="job-chip">{safe(skill)}</span>' for skill in skills[:4])
     with st.container(border=True):
-        heading, fit_col = st.columns([5, 1], vertical_alignment="center")
+        heading, score_col = st.columns([5, 1], vertical_alignment="center")
         with heading:
-            st.markdown(f'<div class="opportunity-title">{safe(item.get("title"), "Untitled opportunity")}</div>', unsafe_allow_html=True)
-            st.caption(f'{safe(item.get("organization"))} · {safe(item.get("opportunity_type"))}')
-        with fit_col:
+            st.markdown(f'<div style="color:#817b95;font-size:.82rem;font-weight:650">{safe(item.get("organization"))} · {safe(item.get("opportunity_type"))}</div><div class="opportunity-title">{safe(item.get("title"), "Untitled opportunity")}</div>', unsafe_allow_html=True)
+        with score_col:
             score = item.get("fit_score")
-            st.markdown(f'<div class="score-number">{safe(score, "—")}{"/100" if score is not None else ""}</div><div class="kicker">Fit guidance</div>', unsafe_allow_html=True)
-        meta = st.columns(4)
-        for col, label, value in zip(meta, ["Deadline", "Compensation", "Location", "Verification"], [item.get("deadline"), item.get("compensation"), item.get("location"), item.get("verification_status")]):
-            with col:
-                st.markdown(f'<div class="kicker">{label}</div><div>{safe(value, "Not specified")}</div>', unsafe_allow_html=True)
-        eligibility_col, skills_col = st.columns([1.2, 1])
-        with eligibility_col:
-            st.markdown("**Eligibility / experience**")
-            st.write(item.get("eligibility") or "Not specified by the source.")
-        with skills_col:
-            st.markdown("**Required skills**")
-            skills = item.get("skills") or []
-            st.write(", ".join(skills) if skills else "Not specified by the source.")
-        st.markdown("**Why this may fit**")
-        st.write(item.get("fit_reason") or "A personalised explanation is not available for this result.")
-        if item.get("unknowns"):
-            st.caption("Details to confirm: " + "; ".join(item["unknowns"]))
-        if item.get("source_evidence"):
-            with st.expander("Review source evidence"):
-                st.write(item["source_evidence"])
-        actions = st.columns([1, 1] if show_save else [1])
+            st.markdown(f'<div class="score-number">{safe(score, "—")}{"/100" if score is not None else ""}</div><div class="kicker">Profile fit</div>', unsafe_allow_html=True)
+        st.markdown(f'<div style="color:#817b95;font-size:.78rem;line-height:1.8">{safe(item.get("location"))} · {safe(item.get("work_mode"))} · Deadline: {safe(item.get("deadline"))}</div>{chips}', unsafe_allow_html=True)
+        if item.get("fit_reason"): st.caption(item["fit_reason"])
+        actions=st.columns([1,1] if show_save else [1])
         with actions[0]:
-            if st.button("View opportunity details →", key=f"details_{key}", use_container_width=True):
-                st.session_state["selected_opportunity"] = dict(item)
-                st.session_state["nav_target"] = "Opportunity details"
+            if st.button("View details →",key=f"details_{key}",use_container_width=True):
+                st.session_state["selected_opportunity"]=dict(item)
+                st.session_state["nav_target"]="Opportunity details"
                 st.rerun()
         if show_save:
             with actions[1]:
-                if st.button("＋ Save opportunity", key=f"save_{key}", type="primary", use_container_width=True):
+                if st.button("＋ Save",key=f"save_{key}",type="primary",use_container_width=True):
                     try:
-                        added = save_opportunity(item)
-                        st.success("Opportunity saved." if added else "This opportunity is already saved.")
+                        added=save_opportunity(item)
+                        st.success("Added to My Opportunities." if added else "Already in your shortlist.")
                         st.rerun()
-                    except Exception as exc:
-                        st.error(f"Could not save this opportunity: {exc}")
-        source = item.get("source_url", "")
-        if source.startswith(("https://", "http://")):
-            st.link_button("Open original listing ↗", source)
-
+                    except Exception as exc: st.error(f"Could not save this opportunity: {exc}")
+        source=item.get("source_url","")
+        if source.startswith(("https://","http://")): st.link_button("Original listing ↗",source)
 
 # ---------- Global workspace navigation ----------
 profile = current_profile()
-st.markdown("""<div class="topbar-brand"><div class="brand-symbol">✳</div><div><div class="brand-word">ELARIS</div><div class="brand-caption">YOUR CAREER, IN MOTION</div></div><div class="topbar-divider"></div><div class="topbar-promise">A thoughtful workspace for your next career step</div></div>""",unsafe_allow_html=True)
+st.markdown("""<div class="topbar-brand"><div class="brand-lockup"><div class="brand-symbol">✳</div><div><div class="brand-word">ELARIS</div><div class="brand-caption">OPPORTUNITIES, WITH CLARITY</div></div></div><div class="topbar-promise">Discover thoughtfully. Understand your match. Decide with confidence.</div></div>""", unsafe_allow_html=True)
 if "nav_target" in st.session_state:
-    target = st.session_state.pop("nav_target")
-    st.session_state["main_page"] = target if target in NAV or target == "Opportunity details" else st.session_state.get("main_page", "Overview")
-    if target in NAV:
-        st.session_state["main_nav"] = target
-current_page = st.session_state.get("main_page", st.session_state.get("main_nav", "Overview"))
-legacy_opportunity_pages = {"Saved opportunities", "Application tracker"}
-if current_page not in NAV and current_page != "Opportunity details" and current_page not in legacy_opportunity_pages:
-    current_page = "Overview"
-active_nav = "Discover" if current_page == "Opportunity details" else ("My Opportunities" if current_page in legacy_opportunity_pages else current_page)
+    target=st.session_state.pop("nav_target")
+    st.session_state["main_page"]=target if target in NAV or target in {"Opportunity details","Saved opportunities","Application tracker"} else st.session_state.get("main_page","Overview")
+current_page=st.session_state.get("main_page",st.session_state.get("main_nav","Overview"))
+legacy_opportunity_pages={"Saved opportunities","Application tracker"}
+if current_page not in NAV and current_page!="Opportunity details" and current_page not in legacy_opportunity_pages: current_page="Overview"
+active_nav="Discover" if current_page=="Opportunity details" else ("My Opportunities" if current_page in legacy_opportunity_pages else current_page)
 with st.container(key="workspace_nav"):
-    nav_cols = st.columns(len(NAV),gap="small")
-    for col, nav_item in zip(nav_cols,NAV):
+    nav_cols=st.columns(len(NAV),gap="small")
+    for col,nav_item in zip(nav_cols,NAV):
         with col:
-            if st.button(nav_item,key=f"nav_{nav_item}",type="primary" if active_nav == nav_item else "secondary",use_container_width=True):
-                st.session_state["main_page"] = nav_item
-                st.session_state["main_nav"] = nav_item
-                st.rerun()
-page = {"Career Companion": "Career companion", "My Profile": "My profile"}.get(current_page, current_page)
+            if st.button(nav_item,key=f"nav_{nav_item}",type="primary" if active_nav==nav_item else "secondary",use_container_width=True):
+                st.session_state["main_page"]=nav_item;st.session_state["main_nav"]=nav_item;st.rerun()
+page={"My Profile":"My profile"}.get(current_page,current_page)
 with st.sidebar:
-    st.markdown('<div class="brand-row"><div class="brand-symbol">✳</div><div><div class="brand-word">ELARIS</div><div class="brand-caption">Workspace settings</div></div></div>',unsafe_allow_html=True)
-    st.markdown("**Your focus**")
-    st.write(profile.get("target_role","Choose a goal"))
-    st.caption(profile.get("education","Add your profile")+" · "+profile.get("location",""))
-    st.markdown("---")
-    st.caption("ELARIS keeps you in control. It never applies or contacts employers for you.")
+    st.markdown("### Workspace")
+    st.caption("Your saved opportunities and profile stay in this workspace.")
     with st.expander("API setup & diagnostics"):
-        missing = missing_api_keys()
+        missing=missing_api_keys()
         if missing: st.warning("Missing configuration: "+", ".join(missing))
-        st.caption(f"Configured Groq model: {GROQ_MODEL}")
-        st.caption("Groq check sends one small request. No API test runs automatically.")
+        st.caption(f"Groq model: {GROQ_MODEL}")
         if st.button("Test Groq connection",use_container_width=True,disabled="GROQ_API_KEY" in missing):
             try: st.success(check_groq_connection())
             except Exception as exc: st.error(str(exc))
         if st.button("Test Olostep connection",use_container_width=True,disabled="OLOSTEP_API_KEY" in missing):
-            st.caption("This check uses one search request (5 credits).")
+            st.caption("Uses one search request (5 credits).")
             try: st.success(check_olostep_connection())
             except Exception as exc: st.error(str(exc))
 
