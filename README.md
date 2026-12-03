@@ -1,12 +1,12 @@
 # ELARIS
 
-**Find opportunities. Build your future.**
+**Discover opportunities. Understand your match. Decide with confidence.**
 
-ELARIS is an AI-powered career opportunity and readiness workspace for college students, recent graduates, freshers and early-career professionals.
+ELARIS is an AI-powered opportunity discovery platform for college students, recent graduates, freshers and early-career professionals.
 
 Its core journey is:
 
-**Discover → Prepare → Apply → Track → Grow**
+**Discover → Review requirements → Analyse readiness → Save & track**
 
 ## What ELARIS focuses on
 
@@ -21,17 +21,17 @@ Hackathons, general competitions, general scholarships and senior-level hiring a
 
 ## Product experience
 
-- **Guided profile setup:** education stage, field, experience, interests, location, work preferences and career direction, reused across the workspace.
+- **Guided profile setup:** education stage, field, experience, skills, relevant projects, interests, location, work preferences and career direction, reused for opportunity matching.
 - **Workspace dashboard:** profile completion, live counts from saved records and a contextual next-step action.
 - **Opportunity detail view:** a dedicated review page for eligibility, skills, compensation, deadline, fit guidance, source evidence and unknown details.
 - **Opportunity discovery:** natural-language research brief with category, location, experience, work-mode and compensation preferences.
 - **Evidence-led results:** source links, eligibility, skills, deadlines, fit explanation, verification status and unknown details.
 - **Saved opportunities:** explicitly approve and save opportunities to a personal shortlist, open full details, filter by status and remove items when no longer relevant.
 - **Application tracker:** manually track statuses from Saved and Preparing through Applied, Assessment, Interview and final outcomes; record validated dates, notes, resume version and next action. A selected opportunity can move into the tracker from its detail page.
-- **Career Companion:** self-assess skills for a target role, identify development areas and get a practical next-step sequence.
+- **AI readiness review:** compare a user's profile with one specific opportunity; explain matching requirements, gaps, eligibility uncertainty and missing profile information.
 - **Human control:** ELARIS does not submit applications or contact organisations on the user's behalf.
 
-Career Companion's initial skill snapshot is based on user-entered self-assessments. It is guidance, not a validated hiring score or guarantee of job readiness. Opportunity and application statuses are user-managed; ELARIS does not claim access to employer application systems.
+The AI readiness review provides profile-to-requirement alignment guidance, not a probability of shortlisting, interview, hiring or selection. It separates confirmed gaps from information not supplied in the profile. Opportunity and application statuses are user-managed; ELARIS does not claim access to employer application systems.
 
 ## Research workflow and APIs
 
@@ -128,7 +128,7 @@ Never commit your real .env file or expose API keys in source code, screenshots,
 - [x] Contextual dashboard next steps
 - [x] Dedicated opportunity detail view
 - [x] Saved opportunities, removal and application-stage tracking
-- [x] Career Companion self-assessment and development guidance
+- [x] Evidence-led AI readiness review for a specific opportunity
 - [x] Backward-compatible SQLite migration
 - [ ] Validate navigation, onboarding, detail, shortlist and tracker flows in the local running app
 - [ ] Run live API and end-to-end research tests
