@@ -22,7 +22,7 @@ from agent.readiness import analyze_readiness
 
 
 st.set_page_config(
-    page_title="ELARIS | Career Opportunity Workspace",
+    page_title="ELARIS | Opportunity Discovery",
     page_icon="✦",
     layout="wide",
     initial_sidebar_state="collapsed",
@@ -141,7 +141,7 @@ def render_opportunity(item, key, show_save=False):
             st.markdown(f'<div style="color:#817b95;font-size:.82rem;font-weight:650">{safe(item.get("organization"))} · {safe(item.get("opportunity_type"))}</div><div class="opportunity-title">{safe(item.get("title"), "Untitled opportunity")}</div>', unsafe_allow_html=True)
         with score_col:
             score = item.get("fit_score")
-            st.markdown(f'<div class="score-number">{safe(score, "—")}{"/100" if score is not None else ""}</div><div class="kicker">Profile fit</div>', unsafe_allow_html=True)
+            st.markdown(f'<div class="score-number">{safe(score, "—")}{"/100" if score is not None else ""}</div><div class="kicker">Search match</div>', unsafe_allow_html=True)
         st.markdown(f'<div style="color:#817b95;font-size:.78rem;line-height:1.8">{safe(item.get("location"))} · {safe(item.get("work_mode"))} · Deadline: {safe(item.get("deadline"))}</div>{chips}', unsafe_allow_html=True)
         if item.get("fit_reason"): st.caption(item["fit_reason"])
         actions=st.columns([1,1] if show_save else [1])
@@ -280,7 +280,7 @@ elif page == "Opportunity details":
         st.markdown('<div class="eyebrow">OPPORTUNITY OVERVIEW</div>',unsafe_allow_html=True)
         st.title(item.get("title") or "Opportunity details")
         st.markdown(f"**{safe(item.get('organization'))}** · {safe(item.get('opportunity_type'))}")
-        metrics=st.columns(4);metrics[0].metric("Location",item.get("location") or "Unknown");metrics[1].metric("Work mode",item.get("work_mode") or "Unknown");metrics[2].metric("Deadline",item.get("deadline") or "Unknown");metrics[3].metric("Initial fit",f"{item.get('fit_score')}/100" if item.get("fit_score") is not None else "Not assessed")
+        metrics=st.columns(4);metrics[0].metric("Location",item.get("location") or "Unknown");metrics[1].metric("Work mode",item.get("work_mode") or "Unknown");metrics[2].metric("Deadline",item.get("deadline") or "Unknown");metrics[3].metric("Search relevance",f"{item.get('fit_score')}/100" if item.get("fit_score") is not None else "Not assessed")
         left,right=st.columns([1.35,1],gap="large")
         with left:
             with st.container(border=True):
@@ -295,14 +295,14 @@ elif page == "Opportunity details":
             with st.container(border=True):
                 st.markdown("### Understand your match")
                 st.write("Compare your profile with this listing. AI explains alignment, gaps and unknowns — it cannot predict an employer's decision.")
-                if st.button("✦ Analyse my readiness",type="primary",use_container_width=True,disabled=not bool(profile)):
+                if st.button("✦ Analyse my readiness",type="primary",use_container_width=True,disabled=not bool(get_profile())):
                     try:
                         with st.spinner("Comparing your profile with the role requirements..."):
                             analysis=analyze_readiness({"education":profile.get("education"),"field":profile.get("field"),"experience":profile.get("experience"),"location":profile.get("location"),"work_mode":profile.get("work_mode"),"interests":profile.get("interests"),"target_role":profile.get("target_role"),"skills":profile.get("skills_text") or profile.get("skills") or {},"projects_or_experience":profile.get("career_goal")},item)
                         st.session_state.setdefault("readiness_results",{})[item.get("source_url",item.get("title","selected"))]=analysis
                         st.rerun()
                     except Exception as exc: st.error(f"Readiness analysis could not be completed: {exc}")
-                if not profile: st.caption("Add your education, experience and skills in My Profile to enable AI analysis.")
+                if not get_profile(): st.caption("Add your education, experience and skills in My Profile to enable AI analysis.")
                 if item.get("source_url","").startswith(("https://","http://")): st.link_button("View original listing ↗",item["source_url"],use_container_width=True)
                 if item.get("id"): st.success(f"Saved · Status: {item.get('status','Saved')}")
                 elif st.button("＋ Save to My Opportunities",key="detail_save",use_container_width=True):
