@@ -1,7 +1,6 @@
 """Shared Groq client helpers for reliable JSON responses."""
 
 import json
-import os
 import re
 
 from groq import Groq
