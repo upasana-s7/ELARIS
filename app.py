@@ -427,84 +427,11 @@ elif page == "Application tracker":
                 if item.get("next_action"):
                     st.info("Next action: " + item["next_action"])
 
-# ---------- Career companion ----------
-elif page == "Career companion":
-    st.markdown('<div class="eyebrow">02 / Prepare</div>', unsafe_allow_html=True)
-    st.title("Build the skills behind your next step.")
-    st.markdown('<div class="section-intro">Career Companion compares your self-reported skills with a target role, highlights development areas and suggests a practical learning sequence. It is guidance, not a hiring verdict.</div>', unsafe_allow_html=True)
-    target = st.selectbox("Your target career", list(ROLE_SKILLS.keys()), index=list(ROLE_SKILLS.keys()).index(profile.get("target_role", "Data Analyst")) if profile.get("target_role") in ROLE_SKILLS else 0)
-    required = ROLE_SKILLS[target]
-    skill_values = profile.get("skills", {})
-    st.markdown("### How comfortable are you with these skills?")
-    st.caption("Be honest. These ratings are self-assessments, not test results. You can update them as you learn.")
-    ratings = {}
-    cols = st.columns(2)
-    for idx, skill in enumerate(required):
-        with cols[idx % 2]:
-            existing = skill_values.get(skill, "Not started")
-            ratings[skill] = st.select_slider(
-                skill,
-                options=LEVELS,
-                value=existing if existing in LEVELS else "Not started",
-                key=f"career_skill_{target}_{skill}",
-            )
-    if st.button("Assess my readiness", type="primary"):
-        profile["target_role"] = target
-        profile["skills"] = {**skill_values, **ratings}
-        save_profile(profile)
-        st.session_state["career_assessed"] = {"target": target, "ratings": ratings}
-        st.rerun()
-    assessed = st.session_state.get("career_assessed")
-    if assessed and assessed.get("target") == target:
-        rating_map = assessed["ratings"]
-        points = {level: i for i, level in enumerate(LEVELS)}
-        average = sum(points.get(v, 0) for v in rating_map.values()) / max(1, len(rating_map))
-        readiness = round(average / 4 * 100)
-        st.markdown("---")
-        st.markdown("### Your development snapshot")
-        score_col, insight_col = st.columns([1, 2])
-        with score_col:
-            st.metric("Self-reported skill progress", f"{readiness}%")
-            st.caption("An indicative summary of your selected skill levels — not a job-readiness guarantee.")
-        with insight_col:
-            low = [s for s, v in rating_map.items() if points.get(v, 0) <= 1]
-            mid = [s for s, v in rating_map.items() if points.get(v, 0) == 2]
-            strong = [s for s, v in rating_map.items() if points.get(v, 0) >= 3]
-            if low:
-                st.warning("Give these skills more attention: " + ", ".join(low) + ".")
-            if mid:
-                st.info("Continue practising: " + ", ".join(mid) + ".")
-            if strong:
-                st.success("Current strengths: " + ", ".join(strong) + ".")
-        st.markdown("### A practical next-step plan")
-        if low:
-            st.write("**Start here**")
-            for skill in low:
-                st.markdown(f"- Build the fundamentals of **{skill}**. Use a beginner course, then complete small exercises.")
-        if mid:
-            st.write("**Strengthen next**")
-            for skill in mid:
-                st.markdown(f"- Practise **{skill}** through realistic tasks and one small project.")
-        if strong:
-            st.write("**Put your strengths to work**")
-            for skill in strong:
-                st.markdown(f"- Demonstrate **{skill}** in a portfolio project and practise explaining your decisions.")
-        st.info("You do not need to master every listed skill before applying. Check each opportunity's essential requirements separately; keep building the rest alongside your search.")
-    else:
-        st.info("Choose your target role and rate your current skills to receive a personalised development snapshot.")
-
-    st.markdown("---")
-    st.markdown("### How ELARIS will help you prepare")
-    prep_a, prep_b, prep_c = st.columns(3)
-    prep_a.markdown("**Skill gap analysis**\n\nCompare your skills with requirements from a specific opportunity.")
-    prep_b.markdown("**Learning roadmap**\n\nTurn development areas into achievable weekly milestones.")
-    prep_c.markdown("**Application preparation**\n\nPlan resume improvements, portfolio projects and interview practice.")
-
 # ---------- My profile ----------
 elif page == "My profile":
-    st.markdown('<div class="eyebrow">Personalise your workspace · Step 1</div>', unsafe_allow_html=True)
-    st.title("Build your career profile.")
-    st.markdown('<div class="section-intro">Tell ELARIS where you are now and what you want to work towards. Your profile is saved locally and reused across Discover, the dashboard and Career Companion. You can change it any time.</div>', unsafe_allow_html=True)
+    st.markdown('<div class="eyebrow">YOUR PROFILE</div>', unsafe_allow_html=True)
+    st.title("A little about you.")
+    st.markdown('<div class="section-intro">Add a few details so AI can compare your profile with the requirements of each opportunity. You can edit these details any time.</div>', unsafe_allow_html=True)
     st.info("You can save a partial profile and come back later. Only add details you are comfortable sharing.")
     with st.form("profile_form"):
         name = st.text_input("Name (optional)", value=profile.get("name", ""))
@@ -518,7 +445,8 @@ elif page == "My profile":
             work_mode = st.multiselect("Preferred work mode", ["Remote", "Hybrid", "On-site"], default=profile.get("work_mode", ["Remote"]))
             target_role = st.selectbox("Career direction", list(ROLE_SKILLS.keys()), index=list(ROLE_SKILLS.keys()).index(profile.get("target_role", "Data Analyst")) if profile.get("target_role") in ROLE_SKILLS else 0)
         interests = st.multiselect("Areas of interest", ["Technology", "Data", "AI / ML", "Business", "Design", "Marketing", "Research", "Operations"], default=profile.get("interests", []))
-        career_goal = st.text_area("What are you working towards?", value=profile.get("career_goal", ""), placeholder="Example: Find a beginner-friendly data analyst internship and build the skills needed for it.", height=90)
+        career_goal = st.text_area("Projects or relevant experience (optional)", value=profile.get("career_goal", ""), placeholder="Mention projects, coursework, volunteering or previous experience.", height=90)
+        skills_text = st.text_area("Your current skills (optional)", value=profile.get("skills_text", ""), placeholder="Example: Excel, SQL basics, Python basics, Figma...", height=90)
         save_clicked = st.form_submit_button("Save my profile", type="primary")
         if save_clicked:
             updated = {
@@ -526,7 +454,7 @@ elif page == "My profile":
                 "experience": experience, "location": location.strip(),
                 "work_mode": work_mode, "target_role": target_role,
                 "interests": interests, "career_goal": career_goal.strip(),
-                "skills": profile.get("skills", {}),
+                "skills_text": skills_text.strip(), "skills": profile.get("skills", {}),
             }
             save_profile(updated)
             st.success("Your profile has been saved.")
@@ -536,6 +464,6 @@ elif page == "My profile":
 
 st.markdown("---")
 st.markdown(
-    '<div style="text-align:center;color:#929baa;font-size:.76rem;padding:8px 0">ELARIS · Find opportunities. Build your future. · Discover → Prepare → Apply → Track</div>',
+    '<div style="text-align:center;color:#929baa;font-size:.76rem;padding:8px 0">ELARIS · Discover opportunities. Understand your match. Make informed decisions.</div>',
     unsafe_allow_html=True,
 )
