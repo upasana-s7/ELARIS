@@ -83,13 +83,15 @@ ELARIS/
    pip install -r requirements.txt
    ~~~
 
-5. Copy .env.example to .env and add your own keys:
+5. Copy .env.example to .env and add your own keys. For Streamlit Community Cloud, add the same values in the app's Secrets settings:
 
    ~~~env
    GROQ_API_KEY=your_groq_api_key
    GROQ_MODEL=openai/gpt-oss-20b
    OLOSTEP_API_KEY=your_olostep_api_key
    ~~~
+
+   Keep the real key only in your local `.env` or the deployment secrets manager; never commit it.
 
 6. Start the application:
 
