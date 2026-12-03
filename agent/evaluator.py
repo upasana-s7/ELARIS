@@ -2,7 +2,7 @@
 
 import json
 
-from agent.gemini_client import generate_json
+from agent.groq_client import generate_json
 from models.opportunity import normalize_opportunity
 
 
@@ -40,7 +40,7 @@ Opportunity records:
 """
     result = generate_json(prompt, "evaluating opportunities")
     if not isinstance(result, list):
-        raise ValueError("Gemini returned an evaluation in an unexpected format.")
+        raise ValueError("Groq returned an evaluation in an unexpected format.")
 
     originals = {item["source_url"]: item for item in opportunities if item.get("source_url")}
     evaluated = {}
