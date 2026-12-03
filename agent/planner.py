@@ -1,6 +1,6 @@
 """Plan focused searches for early-career opportunities."""
 
-from agent.gemini_client import generate_json
+from agent.groq_client import generate_json
 
 
 def create_research_plan(user_request: str) -> dict:
@@ -34,17 +34,17 @@ User request:
 """
     plan = generate_json(prompt, "creating the research plan")
     if not isinstance(plan, dict):
-        raise ValueError("Gemini returned a research plan in an unexpected format.")
+        raise ValueError("Groq returned a research plan in an unexpected format.")
 
     queries = plan.get("search_queries")
     if not isinstance(queries, list):
-        raise ValueError("Gemini's research plan did not contain a search_queries list.")
+        raise ValueError("Groq's research plan did not contain a search_queries list.")
     clean_queries = []
     for query in queries:
         if isinstance(query, str) and query.strip() and query.strip() not in clean_queries:
             clean_queries.append(query.strip())
     if not clean_queries:
-        raise ValueError("Gemini did not produce any usable search queries.")
+        raise ValueError("Groq did not produce any usable search queries.")
 
     plan["search_queries"] = clean_queries[:5]
     if not isinstance(plan.get("constraints"), list):
