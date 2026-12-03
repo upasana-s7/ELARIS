@@ -5,8 +5,8 @@ from html import escape
 
 import streamlit as st
 
-from config import missing_api_keys, GEMINI_MODEL
-from agent.gemini_client import check_gemini_connection
+from config import missing_api_keys, GROQ_MODEL
+from agent.groq_client import check_groq_connection
 from tools.web_search import check_olostep_connection
 from database.db import (
     initialize_database,
@@ -233,10 +233,10 @@ with st.sidebar:
     with st.expander("API setup & diagnostics"):
         missing = missing_api_keys()
         if missing: st.warning("Missing configuration: "+", ".join(missing))
-        st.caption(f"Configured Gemini model: {GEMINI_MODEL}")
-        st.caption("Gemini check sends one small request. No API test runs automatically.")
-        if st.button("Test Gemini connection",use_container_width=True,disabled="GEMINI_API_KEY" in missing):
-            try: st.success(check_gemini_connection())
+        st.caption(f"Configured Groq model: {GROQ_MODEL}")
+        st.caption("Groq check sends one small request. No API test runs automatically.")
+        if st.button("Test Groq connection",use_container_width=True,disabled="GROQ_API_KEY" in missing):
+            try: st.success(check_groq_connection())
             except Exception as exc: st.error(str(exc))
         if st.button("Test Olostep connection",use_container_width=True,disabled="OLOSTEP_API_KEY" in missing):
             st.caption("This check uses one search request (5 credits).")
@@ -300,7 +300,7 @@ elif page == "Discover":
     with note_col: st.caption("Research runs when you search. Nothing is saved until you choose to save it.")
     if search_clicked:
         if not request.strip(): st.warning("Add a short search description first.")
-        elif missing_api_keys(): st.error("Search needs the Gemini and Olostep API keys. The rest of your workspace remains available.")
+        elif missing_api_keys(): st.error("Search needs the Groq and Olostep API keys. The rest of your workspace remains available.")
         else:
             filter_context=(f"Structured filters selected by the user: category={category}; location={location}; experience={experience}; work_mode={', '.join(work_mode) if work_mode else 'Any'}; compensation={compensation}; target career={profile.get('target_role','Not specified')}; interests={', '.join(profile.get('interests',[])) or 'Not specified'}.")
             enriched=f"{request.strip()}\n{filter_context}\nExclude hackathons, general competitions, general scholarships and senior roles. Respect the structured filters as constraints; do not silently ignore them."
