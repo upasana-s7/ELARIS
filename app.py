@@ -272,60 +272,70 @@ elif page == "Discover":
 # ---------- Opportunity details ----------
 elif page == "Opportunity details":
     item=st.session_state.get("selected_opportunity")
-    back_col,_=st.columns([1,4])
-    with back_col:
-        if st.button("← Back to Discover",use_container_width=True):
-            st.session_state["main_page"]="Discover";st.session_state["main_nav"]="Discover";st.rerun()
+    if st.button("← Back to Discover"):
+        st.session_state["main_page"]="Discover";st.session_state["main_nav"]="Discover";st.rerun()
     if not item:
-        st.title("Opportunity details")
-        st.info("Choose an opportunity from Discover or your shortlist to see its full details.")
+        st.title("Opportunity details");st.info("Choose a listing from Discover or My Opportunities.")
     else:
-        st.markdown('<div class="eyebrow">Opportunity review</div>',unsafe_allow_html=True)
+        st.markdown('<div class="eyebrow">OPPORTUNITY OVERVIEW</div>',unsafe_allow_html=True)
         st.title(item.get("title") or "Opportunity details")
-        st.markdown(f"**{item.get('organization') or 'Organisation not specified'}** · {item.get('opportunity_type') or 'Type not specified'}")
-        source=item.get("source_url","")
-        if source.startswith(("https://","http://")): st.link_button("Open original opportunity source ↗",source)
-        st.markdown("---")
-        metrics=st.columns(4)
-        metrics[0].metric("Deadline",item.get("deadline") or "Not specified")
-        metrics[1].metric("Compensation",item.get("compensation") or "Not specified")
-        metrics[2].metric("Location",item.get("location") or "Not specified")
-        metrics[3].metric("Verification",item.get("verification_status") or "Not specified")
-        left,right=st.columns([1.15,1])
+        st.markdown(f"**{safe(item.get('organization'))}** · {safe(item.get('opportunity_type'))}")
+        metrics=st.columns(4);metrics[0].metric("Location",item.get("location") or "Unknown");metrics[1].metric("Work mode",item.get("work_mode") or "Unknown");metrics[2].metric("Deadline",item.get("deadline") or "Unknown");metrics[3].metric("Initial fit",f"{item.get('fit_score')}/100" if item.get("fit_score") is not None else "Not assessed")
+        left,right=st.columns([1.35,1],gap="large")
         with left:
-            st.markdown("### Eligibility and experience");st.write(item.get("eligibility") or "Not specified by the source.")
-            st.markdown("### Required skills");skills=item.get("skills") or [];st.write(", ".join(skills) if skills else "Not specified by the source.")
+            with st.container(border=True):
+                st.markdown("### Role requirements")
+                st.markdown("**Eligibility & experience**");st.write(item.get("eligibility") or "Not specified by the source.")
+                st.markdown("**Required skills**");skills=item.get("skills") or [];st.write(", ".join(skills) if skills else "Not specified by the source.")
+                st.markdown("**Compensation**");st.write(item.get("compensation") or "Not specified by the source.")
+            if item.get("unknowns"): st.warning("Details to verify: "+"; ".join(item["unknowns"]))
+            if item.get("source_evidence"):
+                with st.expander("Source evidence & verification"): st.write(item["source_evidence"])
         with right:
-            st.markdown("### Why this may fit");st.write(item.get("fit_reason") or "No personalised match explanation is available.")
-            score=item.get("fit_score");st.metric("Profile fit",f"{score}/100" if score is not None else "Not assessed")
-            st.caption("Guidance based on available opportunity and profile information; not a hiring prediction.")
-        if item.get("unknowns"): st.warning("Details to verify with the original source: "+"; ".join(item["unknowns"]))
-        if item.get("source_evidence"):
-            with st.expander("Source evidence and verification notes"): st.write(item["source_evidence"])
-        st.markdown("---");st.markdown("### Decide your next step")
-        left_action,right_action=st.columns(2)
-        with left_action:
-            if item.get("id"): st.success(f"Saved in your opportunities · Current status: {item.get('status','Saved')}")
-            elif st.button("Save opportunity",type="primary",use_container_width=True):
-                try:
-                    added=save_opportunity(item)
-                    saved_match=next((saved for saved in get_saved_opportunities() if saved.get("source_url")==item.get("source_url")),None)
-                    if saved_match: st.session_state["selected_opportunity"]=saved_match
-                    st.success("Opportunity saved." if added else "This opportunity is already saved.");st.rerun()
-                except Exception as exc: st.error(f"Could not save this opportunity: {exc}")
-        with right_action:
-            if item.get("id"):
-                if st.button("Open My Opportunities →",use_container_width=True):
-                    st.session_state["main_page"]="My Opportunities";st.session_state["main_nav"]="My Opportunities";st.rerun()
-            elif st.button("Save and start preparing →",use_container_width=True):
-                try:
-                    save_opportunity(item)
-                    saved_match=next((saved for saved in get_saved_opportunities() if saved.get("source_url")==item.get("source_url")),None)
-                    if saved_match:
-                        update_opportunity_tracking(saved_match["id"],status="Interested",application_date=saved_match.get("application_date") or "",interview_date=saved_match.get("interview_date") or "",next_action=saved_match.get("next_action") or "",notes=saved_match.get("notes") or "",resume_version=saved_match.get("resume_version") or "")
-                    st.session_state["main_page"]="My Opportunities";st.session_state["main_nav"]="My Opportunities";st.rerun()
-                except Exception as exc: st.error(f"Could not add this opportunity to your tracker: {exc}")
-
+            with st.container(border=True):
+                st.markdown("### Understand your match")
+                st.write("Compare your profile with this listing. AI explains alignment, gaps and unknowns — it cannot predict an employer's decision.")
+                if st.button("✦ Analyse my readiness",type="primary",use_container_width=True,disabled=not bool(profile)):
+                    try:
+                        with st.spinner("Comparing your profile with the role requirements..."):
+                            analysis=analyze_readiness({"education":profile.get("education"),"field":profile.get("field"),"experience":profile.get("experience"),"location":profile.get("location"),"work_mode":profile.get("work_mode"),"interests":profile.get("interests"),"target_role":profile.get("target_role"),"skills":profile.get("skills_text") or profile.get("skills") or {},"projects_or_experience":profile.get("career_goal")},item)
+                        st.session_state.setdefault("readiness_results",{})[item.get("source_url",item.get("title","selected"))]=analysis
+                        st.rerun()
+                    except Exception as exc: st.error(f"Readiness analysis could not be completed: {exc}")
+                if not profile: st.caption("Add your education, experience and skills in My Profile to enable AI analysis.")
+                if item.get("source_url","").startswith(("https://","http://")): st.link_button("View original listing ↗",item["source_url"],use_container_width=True)
+                if item.get("id"): st.success(f"Saved · Status: {item.get('status','Saved')}")
+                elif st.button("＋ Save to My Opportunities",key="detail_save",use_container_width=True):
+                    try: save_opportunity(item);st.success("Added to My Opportunities.");st.rerun()
+                    except Exception as exc: st.error(f"Could not save this listing: {exc}")
+        analysis=st.session_state.get("readiness_results",{}).get(item.get("source_url",item.get("title","selected")))
+        if analysis:
+            st.markdown("---");st.markdown('<div class="eyebrow">YOUR AI READINESS REVIEW</div>',unsafe_allow_html=True)
+            with st.container(border=True):
+                score=analysis.get("match_score");score_text=f"{score}/100" if score is not None else "—"
+                st.markdown(f'<div class="readiness-panel"><div class="eyebrow">PROFILE-TO-REQUIREMENT ALIGNMENT</div><div class="readiness-score">{score_text}</div><h3>{safe(analysis.get("readiness_label"))}</h3><p>{safe(analysis.get("summary"))}</p></div>',unsafe_allow_html=True)
+                st.markdown(f"**Eligibility:** {safe(analysis.get('eligibility_status'))}")
+                match_col,gap_col=st.columns(2,gap="large")
+                with match_col:
+                    st.markdown("#### Matching requirements")
+                    if analysis.get("matching_requirements"):
+                        for entry in analysis["matching_requirements"]:
+                            if isinstance(entry,dict): st.markdown(f"**{safe(entry.get('requirement'))}**\n\n{safe(entry.get('profile_evidence'))}")
+                    else: st.caption("No confirmed matches could be established from the supplied profile.")
+                with gap_col:
+                    st.markdown("#### Gaps to review")
+                    if analysis.get("gaps_to_review"):
+                        for entry in analysis["gaps_to_review"]:
+                            if isinstance(entry,dict): st.markdown(f"**{safe(entry.get('requirement'))}**\n\n{safe(entry.get('gap_type'))} · {safe(entry.get('why_it_matters'))}")
+                    else: st.caption("No specific gaps were identified from the available information.")
+                if analysis.get("strengths"):
+                    st.markdown("#### Your strengths")
+                    for value in analysis["strengths"]: st.markdown(f"- {safe(value)}")
+                if analysis.get("concerns"):
+                    st.markdown("#### Points to consider")
+                    for value in analysis["concerns"]: st.markdown(f"- {safe(value)}")
+                if analysis.get("missing_information"): st.info("Profile details that could improve this assessment: "+"; ".join(str(x) for x in analysis["missing_information"]))
+                st.caption(analysis.get("selection_caveat") or "This is a profile-to-requirement assessment, not a prediction of shortlisting or selection.")
 
 # ---------- Saved opportunities ----------
 elif page == "My Opportunities":
