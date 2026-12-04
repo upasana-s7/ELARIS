@@ -6,7 +6,7 @@ ELARIS is an AI-powered opportunity discovery platform for college students, rec
 
 Its core journey is:
 
-**Discover → Review requirements → Analyse readiness → Save & track**
+**Discover ↔ ELARIS AI → Save opportunities → Readiness Studio → Decide with clarity**
 
 ## What ELARIS focuses on
 
@@ -21,9 +21,13 @@ Hackathons, general competitions, general scholarships and senior-level hiring a
 
 ## Product experience
 
-- **Guided profile setup:** education stage, field, experience, skills, relevant projects, interests, location, work preferences and career direction, reused for opportunity matching.
-- **Overview:** saved-opportunity and application counts, recent listings and a clear path into discovery.
-- **Opportunity detail view:** a dedicated review page for eligibility, skills, compensation, deadline, fit guidance, source evidence and unknown details.
+- **Guided profile setup:** education stage, institution, degree, graduation year, field, experience, skills, certifications, relevant projects, interests, location, work preferences and career direction, reused for opportunity matching.
+- **Overview:** a focused workspace for saved-opportunity activity and a clear path into discovery.
+- **Six-section navigation:** Overview, Discover, My Opportunities, Readiness Studio, ELARIS AI and My Profile.
+- **Architectural Editorial design:** warm ivory surfaces, charcoal typography, terracotta and muted cobalt accents, with a compact left navigation rail.
+- **ELARIS AI:** conversational questions and natural-language opportunity research using the same source-aware research pipeline as Discover.
+- **Readiness Studio:** independent assessments from a saved opportunity, a supplied opportunity URL or pasted opportunity description.
+- **Opportunity detail view:** a dedicated review page for eligibility, skills, compensation, duration, responsibilities, benefits, deadline, fit guidance, source evidence and unknown details.
 - **Opportunity discovery:** natural-language research brief with category, location, experience, work-mode and compensation preferences.
 - **Evidence-led results:** source links, eligibility, skills, deadlines, fit explanation, verification status and unknown details.
 - **Saved opportunities:** explicitly approve and save opportunities to a personal shortlist, open full details, filter by status and remove items when no longer relevant.
@@ -123,12 +127,15 @@ Never commit your real .env file or expose API keys in source code, screenshots,
 - [x] Groq planning and fit-evaluation modules
 - [x] Olostep search and page-extraction adapter
 - [x] Opportunity schema and source-evidence handling
-- [x] Streamlit career workspace and journey-based navigation
+- [x] Six-section Streamlit workspace navigation and Architectural Editorial visual foundation
 - [x] Guided profile setup and persistence
 - [x] Contextual dashboard next steps
 - [x] Dedicated opportunity detail view
 - [x] Saved opportunities, removal and application-stage tracking
 - [x] Evidence-led AI readiness review for a specific opportunity
+- [x] Standalone Readiness Studio inputs (saved listing, URL, pasted description)
+- [x] Conversational ELARIS AI with opportunity-search handoff
+- [x] Extended opportunity details and backward-compatible SQLite columns
 - [x] Backward-compatible SQLite migration
 - [ ] Validate navigation, onboarding, detail, shortlist and tracker flows in the local running app
 - [ ] Run live API and end-to-end research tests
