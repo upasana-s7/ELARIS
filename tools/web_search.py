@@ -133,6 +133,23 @@ def _scrape(url: str) -> tuple[str, str]:
     return content[:MAX_EVIDENCE_CHARS], "Page content retrieved; claims still require review"
 
 
+def scrape_opportunity_url(url: str) -> dict:
+    """Extract a user-supplied opportunity page for Readiness Studio."""
+    if not _valid_http_url(url):
+        raise WebSearchError("Enter a complete HTTP(S) opportunity URL.")
+    evidence, status = _scrape(url.strip())
+    if not evidence:
+        raise WebSearchError(status)
+    return {
+        "title": "Opportunity from supplied URL",
+        "organization": "Not identified",
+        "source_url": url.strip(),
+        "source_evidence": evidence,
+        "verification_status": status,
+        "unknowns": ["Confirm eligibility, deadline, compensation and listing status on the original page"],
+    }
+
+
 def check_olostep_connection() -> str:
     """Verify the Olostep key with one inexpensive search request."""
     results = _search("ELARIS API connection test: official Python documentation")
