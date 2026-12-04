@@ -119,6 +119,10 @@ def safe(value, fallback="Not provided"):
 def profile_defaults():
     return {
         "name": "",
+        "institution": "",
+        "degree": "",
+        "graduation_year": "",
+        "certifications": "",
         "education": "College student",
         "field": "Computer Science / Data Science",
         "experience": "Beginner",
@@ -315,6 +319,9 @@ elif page == "Opportunity details":
                 st.markdown("**Eligibility & experience**");st.write(item.get("eligibility") or "Not specified by the source.")
                 st.markdown("**Required skills**");skills=item.get("skills") or [];st.write(", ".join(skills) if skills else "Not specified by the source.")
                 st.markdown("**Compensation**");st.write(item.get("compensation") or "Not specified by the source.")
+                st.markdown("**Duration**");st.write(item.get("duration") or "Not specified by the source.")
+                st.markdown("**Responsibilities**");st.write(item.get("responsibilities") or "Not specified by the source.")
+                st.markdown("**Benefits**");benefits=item.get("benefits") or [];st.write(", ".join(benefits) if benefits else "Not specified by the source.")
             if item.get("unknowns"): st.warning("Details to verify: "+"; ".join(item["unknowns"]))
             if item.get("source_evidence"):
                 with st.expander("Source evidence & verification"): st.write(item["source_evidence"])
@@ -580,6 +587,10 @@ elif page == "My profile":
     st.info("You can save a partial profile and come back later. Only add details you are comfortable sharing.")
     with st.form("profile_form"):
         name = st.text_input("Name (optional)", value=profile.get("name", ""))
+        institution = st.text_input("College / institution",value=profile.get("institution",""),placeholder="Your college or university")
+        degree_col,year_col=st.columns(2)
+        with degree_col: degree=st.text_input("Degree / programme",value=profile.get("degree",""),placeholder="e.g. B.E. Computer Science and Data Science")
+        with year_col: graduation_year=st.text_input("Expected graduation year",value=profile.get("graduation_year",""),placeholder="e.g. 2028")
         col1, col2 = st.columns(2)
         with col1:
             education = st.selectbox("Current stage", ["College student", "Recent graduate", "Fresher", "Early-career professional"], index=["College student", "Recent graduate", "Fresher", "Early-career professional"].index(profile.get("education", "College student")) if profile.get("education") in ["College student", "Recent graduate", "Fresher", "Early-career professional"] else 0)
@@ -592,10 +603,13 @@ elif page == "My profile":
         interests = st.multiselect("Areas of interest", ["Technology", "Data", "AI / ML", "Business", "Design", "Marketing", "Research", "Operations"], default=profile.get("interests", []))
         career_goal = st.text_area("Projects or relevant experience (optional)", value=profile.get("career_goal", ""), placeholder="Mention projects, coursework, volunteering or previous experience.", height=90)
         skills_text = st.text_area("Your current skills (optional)", value=profile.get("skills_text", ""), placeholder="Example: Excel, SQL basics, Python basics, Figma...", height=90)
+        certifications = st.text_area("Certifications and achievements (optional)",value=profile.get("certifications",""),placeholder="Add relevant certificates, awards or programmes.",height=75)
         save_clicked = st.form_submit_button("Save my profile", type="primary")
         if save_clicked:
             updated = {
-                "name": name.strip(), "education": education, "field": field.strip(),
+                "name": name.strip(), "institution":institution.strip(), "degree":degree.strip(),
+                "graduation_year":graduation_year.strip(), "certifications":certifications.strip(),
+                "education": education, "field": field.strip(),
                 "experience": experience, "location": location.strip(),
                 "work_mode": work_mode, "target_role": target_role,
                 "interests": interests, "career_goal": career_goal.strip(),
