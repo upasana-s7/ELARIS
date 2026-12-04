@@ -12,6 +12,21 @@ class GroqAPIError(RuntimeError):
     """A safe, user-facing Groq API error."""
 
 
+_CLIENT = None
+
+
+def _get_client():
+    """Reuse one HTTP client across Streamlit reruns and model calls."""
+    global _CLIENT
+    if _CLIENT is None:
+        if not GROQ_API_KEY:
+            raise GroqAPIError(
+                "GROQ_API_KEY is missing. Add it to your local .env file or deployment secrets."
+            )
+        _CLIENT = Groq(api_key=GROQ_API_KEY, timeout=40.0, max_retries=1)
+    return _CLIENT
+
+
 def _safe_error_details(exc: Exception) -> str:
     """Extract provider diagnostics without exposing credentials."""
     message = str(exc)
@@ -24,12 +39,8 @@ def _safe_error_details(exc: Exception) -> str:
 
 def generate_json(prompt: str, purpose: str):
     """Ask Groq for a JSON object and parse the response."""
-    if not GROQ_API_KEY:
-        raise GroqAPIError("GROQ_API_KEY is missing. Add it to your local .env file or deployment secrets.")
-
     try:
-        client = Groq(api_key=GROQ_API_KEY)
-        response = client.chat.completions.create(
+        response = _get_client().chat.completions.create(
             model=GROQ_MODEL,
             messages=[
                 {
@@ -45,6 +56,8 @@ def generate_json(prompt: str, purpose: str):
             response_format={"type": "json_object"},
             temperature=0.2,
         )
+    except GroqAPIError:
+        raise
     except Exception as exc:
         lower = str(exc).lower()
         if any(token in lower for token in ("401", "unauthorized", "invalid_api_key", "authentication")):
@@ -67,7 +80,7 @@ def generate_json(prompt: str, purpose: str):
     raw = raw.strip()
     if not raw:
         raise GroqAPIError(f"Groq returned an empty response while {purpose}. Please retry.")
-    raw = re.sub(r"^\s*```(?:json)?\s*|\s*```\s*$", "", raw, flags=re.IGNORECASE)
+    raw = re.sub(r"^\s*\x60\x60\x60(?:json)?\s*|\s*\x60\x60\x60\s*$", "", raw, flags=re.IGNORECASE)
     try:
         return json.loads(raw)
     except json.JSONDecodeError as exc:
