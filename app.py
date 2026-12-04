@@ -31,7 +31,7 @@ initialize_database()
 
 # ---------- Product language and design ----------
 # Navigation follows the user's journey rather than the order in which pages were built.
-NAV = ["Overview", "Discover", "My Opportunities", "My Profile"]
+NAV = ["Overview", "Discover", "My Opportunities", "Readiness Studio", "ELARIS AI", "My Profile"]
 CATEGORIES = [
     "Internships",
     "Entry-level jobs",
@@ -57,22 +57,22 @@ st.markdown(
     """
     <style>
     @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap');
-    :root{--ink:#292443;--muted:#817c96;--paper:#fbfaff;--line:#eeeaf6;--violet:#7154d8;--lav:#f0ebff;--blue:#5279df;--coral:#ff9189}
+    :root{--ink:#292820;--muted:#77756c;--paper:#f7f4ec;--line:#e9e3d7;--violet:#b95e3e;--lav:#f5e7df;--blue:#466b91;--coral:#d88a68}
     html,body,[class*="css"]{font-family:'DM Sans',sans-serif}
-    .stApp{color:var(--ink);background:radial-gradient(ellipse at 7% 0%,rgba(220,211,255,.5),transparent 34rem),radial-gradient(ellipse at 94% 8%,rgba(255,220,215,.34),transparent 27rem),#fbfaff}
+    .stApp{color:var(--ink);background:radial-gradient(ellipse at 7% 0%,rgba(220,211,255,.5),transparent 34rem),radial-gradient(ellipse at 94% 8%,rgba(255,220,215,.34),transparent 27rem),#f7f4ec}
     [data-testid="stHeader"],[data-testid="stToolbar"]{background:transparent}
-    section.main>div.block-container{max-width:1440px;padding:3.7rem clamp(1rem,3vw,3rem) 4rem}
+    section.main>div.block-container{max-width:1600px;padding:1.1rem clamp(1rem,2.2vw,2rem) 3rem}
     h1,h2,h3{font-family:'Manrope',sans-serif!important;color:var(--ink)!important;letter-spacing:-.045em!important}
     h1{font-size:clamp(2rem,3vw,2.7rem)!important;font-weight:800!important;line-height:1.12!important}h2{font-size:1.65rem!important;font-weight:800!important}h3{font-size:1.13rem!important;font-weight:750!important}
     p,label,li{color:#514d68}
-    .topbar-brand{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:9px 0 20px;margin-bottom:10px;border-bottom:1px solid #eeeaf6}
-    .brand-lockup{display:flex;align-items:center;gap:11px}.brand-symbol{width:43px;height:43px;display:flex;align-items:center;justify-content:center;border-radius:15px;background:linear-gradient(145deg,#7052d5,#a18bf4);color:#fff;font-size:22px;font-weight:800;box-shadow:0 8px 18px #7154d833}
-    .brand-word{font-family:'Manrope',sans-serif;font-size:21px;line-height:1;font-weight:800;letter-spacing:.17em;color:#292443}.brand-caption{color:#9691aa;font-size:9px;letter-spacing:.15em;text-transform:uppercase;margin-top:5px}.topbar-promise{color:#817c96;font-size:.84rem}
+    .topbar-brand{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:9px 0 20px;margin-bottom:10px;border-bottom:1px solid #e9e3d7}
+    .brand-lockup{display:flex;align-items:center;gap:11px}.brand-symbol{width:43px;height:43px;display:flex;align-items:center;justify-content:center;border-radius:15px;background:linear-gradient(145deg,#7052d5,#a18bf4);color:#fff;font-size:22px;font-weight:800;box-shadow:0 8px 18px #b95e3e33}
+    .brand-word{font-family:'Manrope',sans-serif;font-size:21px;line-height:1;font-weight:800;letter-spacing:.17em;color:#292820}.brand-caption{color:#9691aa;font-size:9px;letter-spacing:.15em;text-transform:uppercase;margin-top:5px}.topbar-promise{color:#77756c;font-size:.84rem}
     .st-key-workspace_nav{display:flex;gap:7px;align-items:center;flex-wrap:wrap;padding:7px 0 19px;margin:0 0 22px;background:transparent}.st-key-workspace_nav [data-testid="stButton"]{margin:0}
     .st-key-workspace_nav .stButton>button{min-height:40px;padding:.5rem 1rem;border:1px solid transparent;border-radius:12px;background:transparent;color:#716d86;font-weight:700;box-shadow:none}
     .st-key-workspace_nav .stButton>button:hover{background:#f2effb;border-color:#e9e2fb;color:var(--violet)}.st-key-workspace_nav .stButton>button[kind="primary"]{background:#eee9ff;border-color:#ded4ff;color:#5e45c5;box-shadow:none}
     .eyebrow{color:#7659d8;font-size:.69rem;font-weight:800;letter-spacing:.17em;text-transform:uppercase;margin-bottom:8px}.section-intro{color:#79758e;max-width:780px;line-height:1.7;margin-top:-.2rem;margin-bottom:1.3rem}
-    .hero{overflow:hidden;color:#fff;border:0;border-radius:28px;padding:2.5rem 2.6rem;margin:0 0 1.5rem;background:radial-gradient(circle at 82% 5%,#ffffff45,transparent 14rem),radial-gradient(circle at 70% 110%,#ff918955,transparent 20rem),linear-gradient(112deg,#5540b8,#7860db 58%,#8c7ce8);box-shadow:0 18px 42px #5b43b32e}
+    .hero{overflow:hidden;color:#fff;border:0;border-radius:28px;padding:2.5rem 2.6rem;margin:0 0 1.5rem;background:radial-gradient(circle at 82% 5%,#ffffff45,transparent 14rem),radial-gradient(circle at 70% 110%,#d88a6855,transparent 20rem),linear-gradient(112deg,#5540b8,#7860db 58%,#8c7ce8);box-shadow:0 18px 42px #5b43b32e}
     .hero-grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(230px,.75fr);gap:32px;align-items:center}.hero .eyebrow{color:#ded5ff}.hero-title{color:#fff;font-family:'Manrope',sans-serif;font-size:clamp(2.15rem,4vw,3.3rem);font-weight:800;line-height:1.08;letter-spacing:-.06em;max-width:660px;margin:.45rem 0 .8rem}.hero-copy{color:#eeeaff;font-size:1rem;line-height:1.75;max-width:640px}
     .hero-panel{padding:19px;border-radius:20px;background:#ffffff21;border:1px solid #ffffff33}.hero-panel-title{color:#fff;font-weight:750;font-size:.88rem;margin-bottom:12px}.hero-step{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid #ffffff29}.hero-step:first-of-type{border-top:0}.hero-step-num{display:flex;align-items:center;justify-content:center;width:28px;height:28px;flex:0 0 28px;border-radius:10px;background:#ffffff2e;color:#fff;font-size:.72rem;font-weight:800}.hero-step strong{display:block;color:#fff;font-size:.82rem}.hero-step small{display:block;color:#e0dafa;font-size:.72rem;margin-top:2px}
     [data-testid="stMetric"]{background:#fff;border:1px solid #eeeaf6;border-radius:17px;padding:15px 17px;min-height:95px;box-shadow:0 6px 20px #352a5d0a}[data-testid="stMetricLabel"]{color:#88839c!important}[data-testid="stMetricValue"]{color:#30294c!important;font-family:'Manrope',sans-serif;font-size:1.8rem!important;font-weight:800!important}
@@ -163,7 +163,6 @@ def render_opportunity(item, key, show_save=False):
 
 # ---------- Global workspace navigation ----------
 profile = current_profile()
-st.markdown("""<div class="topbar-brand"><div class="brand-lockup"><div class="brand-symbol">✳</div><div><div class="brand-word">ELARIS</div><div class="brand-caption">OPPORTUNITIES, WITH CLARITY</div></div></div><div class="topbar-promise">Discover thoughtfully. Understand your match. Decide with confidence.</div></div>""", unsafe_allow_html=True)
 if "nav_target" in st.session_state:
     target=st.session_state.pop("nav_target")
     st.session_state["main_page"]=target if target in NAV or target in {"Opportunity details","Saved opportunities","Application tracker"} else st.session_state.get("main_page","Overview")
@@ -171,16 +170,17 @@ current_page=st.session_state.get("main_page",st.session_state.get("main_nav","O
 legacy_opportunity_pages={"Saved opportunities","Application tracker"}
 if current_page not in NAV and current_page!="Opportunity details" and current_page not in legacy_opportunity_pages: current_page="Overview"
 active_nav="Discover" if current_page=="Opportunity details" else ("My Opportunities" if current_page in legacy_opportunity_pages else current_page)
-with st.container(key="workspace_nav"):
-    nav_cols=st.columns(len(NAV),gap="small")
-    for col,nav_item in zip(nav_cols,NAV):
-        with col:
-            if st.button(nav_item,key=f"nav_{nav_item}",type="primary" if active_nav==nav_item else "secondary",use_container_width=True):
-                st.session_state["main_page"]=nav_item;st.session_state["main_nav"]=nav_item;st.rerun()
-page={"My Profile":"My profile"}.get(current_page,current_page)
 with st.sidebar:
-    st.markdown("### Workspace")
-    st.caption("Your saved opportunities and profile stay in this workspace.")
+    st.markdown('<div class="brand-lockup"><div class="brand-symbol">✳</div><div><div class="brand-word">ELARIS</div><div class="brand-caption">OPPORTUNITIES WITH CLARITY</div></div></div>',unsafe_allow_html=True)
+    st.caption("Discover opportunities. Understand your match.")
+    st.markdown("---")
+    for nav_item,nav_icon in [
+        ("Overview","⌂"),("Discover","⌕"),("My Opportunities","▣"),
+        ("Readiness Studio","✳"),("ELARIS AI","✧"),("My Profile","◉")
+    ]:
+        if st.button(f"{nav_icon}   {nav_item}",key=f"nav_{nav_item}",type="primary" if active_nav==nav_item else "secondary",use_container_width=True):
+            st.session_state["main_page"]=nav_item;st.session_state["main_nav"]=nav_item;st.rerun()
+    st.markdown("---")
     with st.expander("API setup & diagnostics"):
         missing=missing_api_keys()
         if missing: st.warning("Missing configuration: "+", ".join(missing))
@@ -192,7 +192,7 @@ with st.sidebar:
             st.caption("Uses one search request (5 credits).")
             try: st.success(check_olostep_connection())
             except Exception as exc: st.error(str(exc))
-
+page={"My Profile":"My profile"}.get(current_page,current_page)
 
 saved_items = get_saved_opportunities()
 profile = current_profile()
