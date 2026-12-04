@@ -88,6 +88,7 @@ def _search(query: str) -> list[dict]:
         seen_urls.add(url)
         results.append({
             "source_url": url,
+            "application_url": url,
             "title": (link.get("title") or "Unknown").strip(),
             "organization": "Unknown",
             "source_evidence": (link.get("description") or "")[:2000],
