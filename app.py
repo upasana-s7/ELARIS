@@ -255,11 +255,13 @@ elif page == "Discover":
             st.markdown("### Refine your search")
             category=st.multiselect("Opportunity type",["Internship","Full-time job","Part-time job","Student programme","Research programme","Fellowship","Graduate trainee","Training programme"],default=["Internship"],key="discover_category")
             country=st.selectbox("Country",["India","United States","United Kingdom","Canada","Australia","Singapore","Any country"],index=0,key="discover_country")
-            india_states=["Any state","Karnataka","Maharashtra","Tamil Nadu","Telangana","Delhi","Kerala","Uttar Pradesh","West Bengal","Gujarat","Rajasthan","Other"]
-            state_options=india_states if country=="India" else ["Any state","Other / not specified"]
+            india_states=["Any state / UT","Andhra Pradesh","Arunachal Pradesh","Assam","Bihar","Chhattisgarh","Goa","Gujarat","Haryana","Himachal Pradesh","Jharkhand","Karnataka","Kerala","Madhya Pradesh","Maharashtra","Manipur","Meghalaya","Mizoram","Nagaland","Odisha","Punjab","Rajasthan","Sikkim","Tamil Nadu","Telangana","Tripura","Uttar Pradesh","Uttarakhand","West Bengal","Andaman and Nicobar Islands","Chandigarh","Dadra and Nagar Haveli and Daman and Diu","Delhi","Jammu and Kashmir","Ladakh","Lakshadweep","Puducherry","Other"]
+            state_options=india_states if country=="India" else ["Any state / region","Other / enter manually"]
             state=st.selectbox("State / region",state_options,key="discover_state")
-            city_options=["Any city","Bengaluru","Mysuru","Mangaluru","Mumbai","Pune","Chennai","Hyderabad","Delhi","Kochi","Other"] if country=="India" and state in ["Karnataka","Any state"] else ["Any city","Other / not specified"]
+            custom_state=st.text_input("Enter state / region",key="discover_custom_state",placeholder="Type a state or region") if state=="Other" or state=="Other / enter manually" else ""
+            city_options=["Any city","Bengaluru","Mysuru","Mangaluru","Mumbai","Pune","Chennai","Hyderabad","Delhi","Kochi","Other"] if country=="India" else ["Any city","Other / enter manually"]
             city=st.selectbox("City",city_options,key="discover_city")
+            custom_city=st.text_input("Enter city",key="discover_custom_city",placeholder="Type a city") if city=="Other" or city=="Other / enter manually" else ""
             experience=st.multiselect("Experience level",["No prior experience","Student","Fresher / Graduate","0–1 years","1–2 years","2–3 years"],default=["No prior experience","Student"],key="discover_experience")
             work_mode=st.multiselect("Work mode",["Remote","Hybrid","On-site"],default=profile.get("work_mode",["Remote"]),key="discover_work_mode")
             domain=st.multiselect("Domain",["Data Science","Data Analytics","AI / ML","Software Development","Web Development","Cybersecurity","Cloud","Business / Finance","Design","Research","Marketing","Other"],default=[],key="discover_domain")
@@ -278,7 +280,7 @@ elif page == "Discover":
             if not request.strip(): st.warning("Add a short search description first.")
             elif missing_api_keys(): st.error("Search needs both Groq and Olostep API keys. Your saved listings remain available.")
             else:
-                filter_context=f"Structured filters: opportunity_types={', '.join(category) or 'Any'}; country={country}; state={state}; city={city}; experience={', '.join(experience) or 'Any'}; work_mode={', '.join(work_mode) or 'Any'}; domains={', '.join(domain) or 'Any'}; compensation={compensation}; minimum_pay={minimum_pay or 'Any'}; duration={', '.join(duration) or 'Any'}; working_hours={hours}; eligibility={', '.join(eligibility) or 'Any'}; target_role={profile.get('target_role','Not specified')}; interests={', '.join(profile.get('interests',[])) or 'Not specified'}."
+                filter_context=f"Structured filters: opportunity_types={', '.join(category) or 'Any'}; country={country}; state={custom_state or state}; city={custom_city or city}; experience={', '.join(experience) or 'Any'}; work_mode={', '.join(work_mode) or 'Any'}; domains={', '.join(domain) or 'Any'}; compensation={compensation}; minimum_pay={minimum_pay or 'Any'}; duration={', '.join(duration) or 'Any'}; working_hours={hours}; eligibility={', '.join(eligibility) or 'Any'}; target_role={profile.get('target_role','Not specified')}; interests={', '.join(profile.get('interests',[])) or 'Not specified'}."
                 enriched=f"{filter_context}\nAdditional user requirements: {request.strip() or 'None supplied.'}\nRespect the structured filters. Exclude hackathons, general competitions, general scholarships and senior roles."
                 try:
                     with st.spinner("Searching sources and reviewing opportunity details..."): result=run_research(enriched)
@@ -379,12 +381,7 @@ elif page == "My Opportunities":
     applied=sum(1 for x in saved_items if x.get("status") not in ["Saved","Interested"])
     interview_count=sum(1 for x in saved_items if x.get("status")=="Interview")
     m1,m2,m3=st.columns(3);m1.metric("Saved",len(saved_items));m2.metric("In progress",applied);m3.metric("Interviews",interview_count)
-    action_col,filter_col=st.columns([1,2])
-    with action_col:
-        if st.button("Open application tracker →",type="primary",use_container_width=True):
-            st.session_state["main_page"]="Application tracker";st.rerun()
-    with filter_col:
-        filter_status=st.selectbox("Filter by status",["All"]+STATUSES,key="my_opportunities_filter")
+    filter_status=st.selectbox("Filter saved opportunities by status",["All"]+STATUSES,key="my_opportunities_filter")
     filtered=[x for x in saved_items if filter_status=="All" or x.get("status")==filter_status]
     st.caption(f"Showing {len(filtered)} of {len(saved_items)} saved opportunities.")
     if not filtered:
