@@ -145,6 +145,8 @@ def search_opportunities(query: str) -> list[dict]:
         return []
     records = _search(query.strip())
     selected = records[:MAX_SCRAPES_PER_QUERY]
+    if not selected:
+        return records
 
     # Inspect only the strongest two candidates; overlap the network waits.
     with ThreadPoolExecutor(max_workers=min(MAX_PARALLEL_SCRAPES, len(selected))) as pool:
