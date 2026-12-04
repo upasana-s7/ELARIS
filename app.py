@@ -27,7 +27,7 @@ st.set_page_config(
     page_title="ELARIS | Opportunity Discovery",
     page_icon="✦",
     layout="wide",
-    initial_sidebar_state="collapsed",
+    initial_sidebar_state="expanded",
 )
 initialize_database()
 
@@ -61,7 +61,7 @@ st.markdown(
     @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap');
     :root{--ink:#292820;--muted:#77756c;--paper:#f7f4ec;--line:#e9e3d7;--violet:#b95e3e;--lav:#f5e7df;--blue:#466b91;--coral:#d88a68}
     html,body,[class*="css"]{font-family:'DM Sans',sans-serif}
-    .stApp{color:var(--ink);background:radial-gradient(ellipse at 7% 0%,rgba(220,211,255,.5),transparent 34rem),radial-gradient(ellipse at 94% 8%,rgba(255,220,215,.34),transparent 27rem),#f7f4ec}
+    .stApp{color:var(--ink);background:radial-gradient(ellipse at 8% 0%,rgba(185,94,62,.07),transparent 32rem),radial-gradient(ellipse at 92% 8%,rgba(70,107,145,.06),transparent 28rem),#f7f4ec}
     [data-testid="stHeader"],[data-testid="stToolbar"]{background:transparent}
     section.main>div.block-container{max-width:1600px;padding:1.1rem clamp(1rem,2.2vw,2rem) 3rem}
     h1,h2,h3{font-family:'Manrope',sans-serif!important;color:var(--ink)!important;letter-spacing:-.045em!important}
@@ -103,7 +103,7 @@ st.markdown(
     .eyebrow{color:#a65338}
     .job-chip{background:#f5e7df;color:#934b35}
     .score-number,.readiness-score{color:#a65338}
-    @media(max-width:850px){.hero-grid{grid-template-columns:1fr;gap:20px}}@media(max-width:760px){section.main>div.block-container{padding:3.7rem .85rem 3rem}.topbar-promise{display:none}.brand-symbol{width:39px;height:39px}.brand-word{font-size:19px}.hero{padding:1.55rem 1.3rem;border-radius:21px}.hero-title{font-size:2.2rem}.st-key-workspace_nav{overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}.st-key-workspace_nav .stButton>button{padding:.48rem .7rem;font-size:.78rem}[data-testid="stMetric"]{min-height:88px;padding:12px}[data-testid="stMetricValue"]{font-size:1.5rem!important}}
+    @media(max-width:850px){.hero-grid{grid-template-columns:1fr;gap:20px}}@media(max-width:760px){section.main>div.block-container{padding:1rem .85rem 3rem}.topbar-promise{display:none}.brand-symbol{width:39px;height:39px}.brand-word{font-size:19px}.hero{padding:1.55rem 1.3rem;border-radius:21px}.hero-title{font-size:2.2rem}.st-key-workspace_nav{overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}.st-key-workspace_nav .stButton>button{padding:.48rem .7rem;font-size:.78rem}[data-testid="stMetric"]{min-height:88px;padding:12px}[data-testid="stMetricValue"]{font-size:1.5rem!important}}
     </style>
     """,
     unsafe_allow_html=True,
@@ -277,8 +277,7 @@ elif page == "Discover":
         search_clicked=st.button("✦  Search opportunities",type="primary",use_container_width=True)
         st.caption("Research runs only when you search. Nothing is saved until you choose to save it.")
         if search_clicked:
-            if not request.strip(): st.warning("Add a short search description first.")
-            elif missing_api_keys(): st.error("Search needs both Groq and Olostep API keys. Your saved listings remain available.")
+            if missing_api_keys(): st.error("Search needs both Groq and Olostep API keys. Your saved listings remain available.")
             else:
                 filter_context=f"Structured filters: opportunity_types={', '.join(category) or 'Any'}; country={country}; state={custom_state or state}; city={custom_city or city}; experience={', '.join(experience) or 'Any'}; work_mode={', '.join(work_mode) or 'Any'}; domains={', '.join(domain) or 'Any'}; compensation={compensation}; minimum_pay={minimum_pay or 'Any'}; duration={', '.join(duration) or 'Any'}; working_hours={hours}; eligibility={', '.join(eligibility) or 'Any'}; target_role={profile.get('target_role','Not specified')}; interests={', '.join(profile.get('interests',[])) or 'Not specified'}."
                 enriched=f"{filter_context}\nAdditional user requirements: {request.strip() or 'None supplied.'}\nRespect the structured filters. Exclude hackathons, general competitions, general scholarships and senior roles."
@@ -340,6 +339,8 @@ elif page == "Opportunity details":
                     except Exception as exc: st.error(f"Readiness analysis could not be completed: {exc}")
                 if not get_profile(): st.caption("Add your education, experience and skills in My Profile to enable AI analysis.")
                 if item.get("source_url","").startswith(("https://","http://")): st.link_button("View original listing ↗",item["source_url"],use_container_width=True)
+                application_url=item.get("application_url")
+                if application_url and application_url.startswith(("https://","http://")) and application_url!=item.get("source_url"): st.link_button("Apply on organisation website ↗",application_url,use_container_width=True)
                 if item.get("id"): st.success(f"Saved · Status: {item.get('status','Saved')}")
                 elif st.button("＋ Save to My Opportunities",key="detail_save",use_container_width=True):
                     try: save_opportunity(item);st.success("Added to My Opportunities.");st.rerun()
@@ -560,8 +561,8 @@ elif page == "ELARIS AI":
     if chat_submit:
         if not chat_message.strip():
             st.warning("Write a message first.")
-        elif missing_api_keys():
-            st.error("ELARIS AI needs both Groq and Olostep API keys for this request.")
+        elif "GROQ_API_KEY" in missing_api_keys():
+            st.error("ELARIS AI needs a Groq API key. Opportunity searches also require Olostep.")
         else:
             st.session_state["elar_is_chat"].append({"role":"user","content":chat_message.strip()})
             try:
