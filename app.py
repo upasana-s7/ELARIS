@@ -260,7 +260,19 @@ elif page == "Discover":
             state_options=india_states if country=="India" else ["Any state / region","Other / enter manually"]
             state=st.selectbox("State / region",state_options,key="discover_state")
             custom_state=st.text_input("Enter state / region",key="discover_custom_state",placeholder="Type a state or region") if state=="Other" or state=="Other / enter manually" else ""
-            city_options=["Any city","Bengaluru","Mysuru","Mangaluru","Mumbai","Pune","Chennai","Hyderabad","Delhi","Kochi","Other"] if country=="India" else ["Any city","Other / enter manually"]
+            cities_by_state={
+                "Karnataka":["Bengaluru","Mysuru","Mangaluru","Hubballi"],
+                "Maharashtra":["Mumbai","Pune","Nagpur","Nashik"],
+                "Tamil Nadu":["Chennai","Coimbatore","Madurai"],
+                "Telangana":["Hyderabad","Warangal"],
+                "Kerala":["Kochi","Thiruvananthapuram","Kozhikode"],
+                "Delhi":["New Delhi"],
+                "Gujarat":["Ahmedabad","Surat","Vadodara"],
+                "West Bengal":["Kolkata","Howrah"],
+                "Rajasthan":["Jaipur","Udaipur","Jodhpur"],
+                "Uttar Pradesh":["Noida","Lucknow","Kanpur"]
+            }
+            city_options=["Any city"]+cities_by_state.get(state,[]) + ["Other"] if country=="India" else ["Any city","Other / enter manually"]
             city=st.selectbox("City",city_options,key="discover_city")
             custom_city=st.text_input("Enter city",key="discover_custom_city",placeholder="Type a city") if city=="Other" or city=="Other / enter manually" else ""
             experience=st.multiselect("Experience level",["No prior experience","Student","Fresher / Graduate","0–1 years","1–2 years","2–3 years"],default=["No prior experience","Student"],key="discover_experience")
