@@ -19,6 +19,8 @@ from database.db import (
 )
 from agent.workflow import run_research
 from agent.readiness import analyze_readiness
+from agent.assistant import respond_to_user
+from tools.web_search import scrape_opportunity_url
 
 
 st.set_page_config(
@@ -85,6 +87,22 @@ st.markdown(
     .opportunity-title{font-family:'Manrope',sans-serif;font-weight:800;font-size:1.12rem;line-height:1.35;color:#2d2848}.kicker{color:#938da7;font-size:.66rem;font-weight:800;letter-spacing:.13em;text-transform:uppercase;margin-bottom:4px}.score-number{font-family:'Manrope',sans-serif;font-size:1.55rem;font-weight:800;line-height:1.1;color:#7154d8}
     .job-chip{display:inline-block;padding:5px 9px;margin:4px 5px 0 0;border-radius:999px;background:#f1edff;color:#6850c6;font-size:.69rem;font-weight:750}.result-count{font-family:'Manrope',sans-serif;color:#30294c;font-size:1.8rem;font-weight:800;letter-spacing:-.04em}.readiness-panel{border:1px solid #e8e1fa;border-radius:18px;padding:20px;background:linear-gradient(135deg,#faf8ff,#fff 70%,#fff6f4)}.readiness-score{font-family:'Manrope',sans-serif;font-size:2.5rem;font-weight:800;letter-spacing:-.06em;color:#6d51d2}
     hr{border-color:#eeeaf6}.st-key-workspace_nav [data-testid="stHorizontalBlock"]{display:flex;flex-wrap:nowrap!important;gap:7px;overflow-x:auto;scrollbar-width:none}.st-key-workspace_nav [data-testid="column"]{flex:1 0 145px;min-width:145px}
+    [data-testid="stSidebar"]{background:#eee9df;border-right:1px solid #e1d9cc}
+    [data-testid="stSidebar"] [data-testid="stButton"]>button{justify-content:flex-start;text-align:left;border:1px solid transparent;background:transparent;color:#514d43;border-radius:10px;box-shadow:none;font-weight:650}
+    [data-testid="stSidebar"] [data-testid="stButton"]>button[kind="primary"]{background:#b95e3e;color:#fff;border-color:#b95e3e}
+    [data-testid="stSidebar"] [data-testid="stButton"]>button:hover{background:#f6dfd3;border-color:#e8c6b6;color:#8f452f}
+    .brand-lockup{display:flex;align-items:center;gap:11px;margin:.5rem 0 1rem}
+    .brand-symbol{background:#292820;color:#f7f4ec;box-shadow:none;border-radius:12px}
+    .brand-word{color:#292820;letter-spacing:.14em}
+    .brand-caption{color:#8b6a59}
+    .stButton>button[kind="primary"],.stButton>button[kind="primary"] p{background:#b95e3e;border-color:#b95e3e;color:#fff!important}
+    .stButton>button[kind="primary"]:hover{background:#98482f}
+    .hero{background:linear-gradient(115deg,#292820,#514b3e 65%,#9c624a);box-shadow:0 16px 34px #5143321c}
+    .hero .eyebrow{color:#e8b9a4}
+    .hero-panel{background:#ffffff18;border-color:#ffffff38}
+    .eyebrow{color:#a65338}
+    .job-chip{background:#f5e7df;color:#934b35}
+    .score-number,.readiness-score{color:#a65338}
     @media(max-width:850px){.hero-grid{grid-template-columns:1fr;gap:20px}}@media(max-width:760px){section.main>div.block-container{padding:3.7rem .85rem 3rem}.topbar-promise{display:none}.brand-symbol{width:39px;height:39px}.brand-word{font-size:19px}.hero{padding:1.55rem 1.3rem;border-radius:21px}.hero-title{font-size:2.2rem}.st-key-workspace_nav{overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}.st-key-workspace_nav .stButton>button{padding:.48rem .7rem;font-size:.78rem}[data-testid="stMetric"]{min-height:88px;padding:12px}[data-testid="stMetricValue"]{font-size:1.5rem!important}}
     </style>
     """,
@@ -231,24 +249,33 @@ elif page == "Discover":
     with filter_col:
         with st.container(border=True):
             st.markdown("### Refine your search")
-            category=st.selectbox("Opportunity type",CATEGORIES,key="discover_category")
-            location=st.selectbox("Location",["India","Remote / Anywhere","International","Bengaluru","Other"],key="discover_location")
-            experience=st.selectbox("Experience level",["Beginner / No experience","Student","Fresher","0–3 years"],key="discover_experience")
+            category=st.multiselect("Opportunity type",["Internship","Full-time job","Part-time job","Student programme","Research programme","Fellowship","Graduate trainee","Training programme"],default=["Internship"],key="discover_category")
+            country=st.selectbox("Country",["India","United States","United Kingdom","Canada","Australia","Singapore","Any country"],index=0,key="discover_country")
+            india_states=["Any state","Karnataka","Maharashtra","Tamil Nadu","Telangana","Delhi","Kerala","Uttar Pradesh","West Bengal","Gujarat","Rajasthan","Other"]
+            state_options=india_states if country=="India" else ["Any state","Other / not specified"]
+            state=st.selectbox("State / region",state_options,key="discover_state")
+            city_options=["Any city","Bengaluru","Mysuru","Mangaluru","Mumbai","Pune","Chennai","Hyderabad","Delhi","Kochi","Other"] if country=="India" and state in ["Karnataka","Any state"] else ["Any city","Other / not specified"]
+            city=st.selectbox("City",city_options,key="discover_city")
+            experience=st.multiselect("Experience level",["No prior experience","Student","Fresher / Graduate","0–1 years","1–2 years","2–3 years"],default=["No prior experience","Student"],key="discover_experience")
             work_mode=st.multiselect("Work mode",["Remote","Hybrid","On-site"],default=profile.get("work_mode",["Remote"]),key="discover_work_mode")
-            compensation=st.selectbox("Compensation",["Any","Paid only","Unpaid is okay"],key="discover_compensation")
-            st.caption("Filters guide the AI research brief. Always confirm details with the original listing.")
+            domain=st.multiselect("Domain",["Data Science","Data Analytics","AI / ML","Software Development","Web Development","Cybersecurity","Cloud","Business / Finance","Design","Research","Marketing","Other"],default=[],key="discover_domain")
+            compensation=st.selectbox("Compensation",["Any","Paid / stipend","Unpaid","Minimum stipend / salary"],key="discover_compensation")
+            minimum_pay=st.text_input("Minimum stipend / salary (optional)",placeholder="e.g. ₹5,000 per month",key="discover_min_pay")
+            duration=st.multiselect("Duration",["Less than 1 month","1–3 months","3–6 months","6–12 months","Ongoing / not specified"],default=[],key="discover_duration")
+            hours=st.selectbox("Working hours",["Any","Flexible","Part-time","Full-time","Under 20 hours / week","20–30 hours / week"],key="discover_hours")
+            eligibility=st.multiselect("Eligibility",["1st-year students","2nd-year students","3rd-year students","Final-year students","Recent graduates","Open to all"],default=[],key="discover_eligibility")
+            st.caption("Choose multiple options where available. Always confirm details with the original listing.")
     with results_col:
-        st.markdown('<div class="eyebrow">PERSONALISED DISCOVERY</div><div class="result-count">Your next opportunity is out there.</div>',unsafe_allow_html=True)
-        default_brief=st.session_state.get("last_request",f"Find {category.lower()} for a {profile.get('education','college student')} interested in {profile.get('target_role','career opportunities')}, located in {location}. Experience: {experience}. Work mode: {', '.join(work_mode) or 'Any'}. Compensation: {compensation}.")
-        request=st.text_area("What are you looking for?",value=default_brief,height=85,placeholder="Example: Beginner-friendly remote data analyst internships in India that accept second-year students.",key="discover_request")
+        st.markdown('<div class="eyebrow">OPPORTUNITY RESEARCH</div><div class="result-count">Build your search.</div>',unsafe_allow_html=True)
+        request=st.text_area("Additional requirements",value=st.session_state.get("last_request",""),height=105,placeholder="Tell us anything else: minimum stipend, certificate, LOR, flexible hours, eligibility details, preferred organisations...",key="discover_request")
         search_clicked=st.button("✦  Search opportunities",type="primary",use_container_width=True)
         st.caption("Research runs only when you search. Nothing is saved until you choose to save it.")
         if search_clicked:
             if not request.strip(): st.warning("Add a short search description first.")
             elif missing_api_keys(): st.error("Search needs both Groq and Olostep API keys. Your saved listings remain available.")
             else:
-                filter_context=f"Structured filters: category={category}; location={location}; experience={experience}; work_mode={', '.join(work_mode) if work_mode else 'Any'}; compensation={compensation}; target role={profile.get('target_role','Not specified')}; interests={', '.join(profile.get('interests',[])) or 'Not specified'}."
-                enriched=f"{request.strip()}\n{filter_context}\nRespect the structured filters. Exclude hackathons, general competitions, general scholarships and senior roles."
+                filter_context=f"Structured filters: opportunity_types={', '.join(category) or 'Any'}; country={country}; state={state}; city={city}; experience={', '.join(experience) or 'Any'}; work_mode={', '.join(work_mode) or 'Any'}; domains={', '.join(domain) or 'Any'}; compensation={compensation}; minimum_pay={minimum_pay or 'Any'}; duration={', '.join(duration) or 'Any'}; working_hours={hours}; eligibility={', '.join(eligibility) or 'Any'}; target_role={profile.get('target_role','Not specified')}; interests={', '.join(profile.get('interests',[])) or 'Not specified'}."
+                enriched=f"{filter_context}\nAdditional user requirements: {request.strip() or 'None supplied.'}\nRespect the structured filters. Exclude hackathons, general competitions, general scholarships and senior roles."
                 try:
                     with st.spinner("Searching sources and reviewing opportunity details..."): result=run_research(enriched)
                     st.session_state["last_result"]=result;st.session_state["last_request"]=request.strip();st.rerun()
@@ -438,6 +465,112 @@ elif page == "Application tracker":
                                 st.error(f"Could not update progress: {exc}")
                 if item.get("next_action"):
                     st.info("Next action: " + item["next_action"])
+
+# ---------- Readiness Studio ----------
+elif page == "Readiness Studio":
+    st.markdown('<div class="eyebrow">AI READINESS ASSESSMENT</div>',unsafe_allow_html=True)
+    st.title("Readiness Studio")
+    st.markdown('<div class="section-intro">Understand how your current profile aligns with a specific opportunity. Assess a saved listing, paste its URL or provide the job description.</div>',unsafe_allow_html=True)
+    saved_options={f"{x.get('title','Opportunity')} · {x.get('organization','Organisation')}":x for x in saved_items}
+    source_mode=st.radio("Choose an assessment source",["Saved opportunity","Opportunity URL","Paste description"],horizontal=True,key="readiness_source_mode")
+    selected_opportunity=None
+    pasted_description=""
+    opportunity_url=""
+    if source_mode=="Saved opportunity":
+        if saved_options:
+            selected_label=st.selectbox("Choose a saved opportunity",list(saved_options.keys()),key="readiness_saved_select")
+            selected_opportunity=saved_options[selected_label]
+        else:
+            st.info("You haven't saved any opportunities yet. You can still assess a listing by URL or pasted description.")
+    elif source_mode=="Opportunity URL":
+        opportunity_url=st.text_input("Original opportunity URL",placeholder="https://organisation.com/careers/internship",key="readiness_url")
+    else:
+        pasted_description=st.text_area("Paste the opportunity description",height=220,placeholder="Paste the role description, eligibility, required skills, stipend and other details...",key="readiness_description")
+    if not profile.get("skills_text") and not profile.get("career_goal"):
+        st.warning("Your profile is still quite empty. Add your education, skills and projects in My Profile for a more useful assessment.")
+    if st.button("Analyse my readiness",type="primary",use_container_width=True,key="run_readiness_studio"):
+        if not get_profile():
+            st.error("Please add your profile details before running an assessment.")
+        elif source_mode=="Saved opportunity" and not selected_opportunity:
+            st.warning("Choose a saved opportunity, or use a URL or pasted description.")
+        elif source_mode=="Opportunity URL" and not opportunity_url.strip():
+            st.warning("Enter an opportunity URL first.")
+        elif source_mode=="Paste description" and len(pasted_description.strip())<80:
+            st.warning("Please paste more of the opportunity description so the assessment has enough evidence.")
+        else:
+            try:
+                with st.spinner("Reviewing opportunity requirements against your profile..."):
+                    if source_mode=="Opportunity URL":
+                        opportunity=scrape_opportunity_url(opportunity_url.strip())
+                    elif source_mode=="Paste description":
+                        opportunity={"title":"User-provided opportunity description","organization":"Not identified","source_url":"https://user-provided.invalid/opportunity-description","source_evidence":pasted_description.strip(),"verification_status":"User-provided description; original source not independently verified","unknowns":["Confirm the original organisation, current availability and application URL"]}
+                    else:
+                        opportunity=selected_opportunity
+                    readiness_profile={k:profile.get(k) for k in ["education","field","experience","location","work_mode","interests","target_role","skills_text","skills","career_goal","projects","certifications"]}
+                    analysis=analyze_readiness(readiness_profile,opportunity)
+                    st.session_state["studio_assessment"]={"opportunity":opportunity,"analysis":analysis}
+            except Exception as exc:
+                st.error(f"Assessment could not be completed: {exc}")
+    assessment=st.session_state.get("studio_assessment")
+    if assessment:
+        opportunity=assessment["opportunity"];analysis=assessment["analysis"]
+        st.markdown("---")
+        st.markdown(f"### {safe(opportunity.get('title'))}")
+        st.caption(f"{safe(opportunity.get('organization'))} · {safe(opportunity.get('verification_status'))}")
+        score=analysis.get("match_score")
+        score_label=f"{score}/100" if score is not None else "Not enough information"
+        st.markdown(f'<div class="readiness-panel"><div class="eyebrow">PROFILE-TO-REQUIREMENT ALIGNMENT</div><div class="readiness-score">{score_label}</div><h3>{safe(analysis.get("readiness_label"))}</h3><p>{safe(analysis.get("summary"))}</p></div>',unsafe_allow_html=True)
+        st.markdown(f"**Eligibility:** {safe(analysis.get('eligibility_status'))}")
+        match_col,gap_col=st.columns(2,gap="large")
+        with match_col:
+            st.markdown("#### Matching requirements")
+            for entry in analysis.get("matching_requirements",[]):
+                if isinstance(entry,dict): st.markdown(f"**{safe(entry.get('requirement'))}**  \n{safe(entry.get('profile_evidence'))}")
+            if not analysis.get("matching_requirements"): st.caption("No confirmed matches yet.")
+        with gap_col:
+            st.markdown("#### Gaps to review")
+            for entry in analysis.get("gaps_to_review",[]):
+                if isinstance(entry,dict): st.markdown(f"**{safe(entry.get('requirement'))}**  \n{safe(entry.get('gap_type'))} · {safe(entry.get('why_it_matters'))}")
+            if not analysis.get("gaps_to_review"): st.caption("No specific gaps identified.")
+        if analysis.get("strengths"): st.markdown("#### Strengths\n"+"\n".join(f"- {safe(x)}" for x in analysis["strengths"]))
+        if analysis.get("concerns"): st.markdown("#### Points to consider\n"+"\n".join(f"- {safe(x)}" for x in analysis["concerns"]))
+        if analysis.get("missing_information"): st.info("Profile information that could improve this assessment: "+"; ".join(analysis["missing_information"]))
+        st.caption(analysis.get("selection_caveat") or "This is a profile-to-requirement assessment, not a prediction of hiring or selection.")
+        if opportunity.get("source_url","").startswith(("https://","http://")) and "user-provided.invalid" not in opportunity.get("source_url",""):
+            st.link_button("Open original opportunity ↗",opportunity["source_url"])
+
+# ---------- ELARIS AI ----------
+elif page == "ELARIS AI":
+    st.markdown('<div class="eyebrow">YOUR CONVERSATIONAL OPPORTUNITY ASSISTANT</div>',unsafe_allow_html=True)
+    st.title("Talk opportunities through.")
+    st.markdown('<div class="section-intro">Ask questions, explore live opportunities, compare requirements and understand what a listing means. Ask naturally — ELARIS AI can research listings too.</div>',unsafe_allow_html=True)
+    if "elar_is_chat" not in st.session_state: st.session_state["elar_is_chat"]=[]
+    for idx,turn in enumerate(st.session_state["elar_is_chat"]):
+        with st.chat_message(turn.get("role","assistant")):
+            st.markdown(turn.get("content",""))
+            for item in turn.get("opportunities",[]):
+                render_opportunity(item,f"chat_{idx}_{item.get('source_url','item')}",show_save=True)
+    with st.form("elar_is_chat_form",clear_on_submit=True):
+        chat_message=st.text_area("Message ELARIS AI",placeholder="e.g. Find remote data analytics internships in India for second-year students...",height=90,label_visibility="collapsed")
+        chat_submit=st.form_submit_button("Send message",type="primary",use_container_width=True)
+    if chat_submit:
+        if not chat_message.strip():
+            st.warning("Write a message first.")
+        elif missing_api_keys():
+            st.error("ELARIS AI needs both Groq and Olostep API keys for this request.")
+        else:
+            st.session_state["elar_is_chat"].append({"role":"user","content":chat_message.strip()})
+            try:
+                with st.spinner("ELARIS AI is thinking..."):
+                    response=respond_to_user(chat_message.strip(),profile,st.session_state["elar_is_chat"][-8:])
+                st.session_state["elar_is_chat"].append({"role":"assistant","content":response.get("reply",""),"opportunities":response.get("opportunities",[])})
+                st.rerun()
+            except Exception as exc:
+                st.session_state["elar_is_chat"].append({"role":"assistant","content":f"I couldn't complete that request: {exc}","opportunities":[]})
+                st.rerun()
+    if st.button("Clear conversation",key="clear_elaris_chat"):
+        st.session_state["elar_is_chat"]=[]
+        st.rerun()
 
 # ---------- My profile ----------
 elif page == "My profile":
