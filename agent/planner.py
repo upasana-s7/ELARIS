@@ -19,10 +19,10 @@ Do NOT search for hackathons, general competitions, senior-level jobs or
 general scholarships. A fellowship may be included only when it is clearly
 a career, research or professional development programme relevant to the user.
 
-Turn the user's request into a concise, targeted web-search plan.
+Create exactly 3 concise, targeted and non-duplicate web-search queries.
 Return valid JSON only, with:
 - "summary": one sentence describing the goal
-- "search_queries": an array of 3 to 5 specific search queries
+- "search_queries": an array of exactly 3 specific search queries
 - "constraints": an array of explicit preferences or eligibility constraints
 
 Keep queries specific, diverse, and relevant to the user's country and preferences.
@@ -46,7 +46,7 @@ User request:
     if not clean_queries:
         raise ValueError("Groq did not produce any usable search queries.")
 
-    plan["search_queries"] = clean_queries[:5]
+    plan["search_queries"] = clean_queries[:3]
     if not isinstance(plan.get("constraints"), list):
         plan["constraints"] = []
     return plan
