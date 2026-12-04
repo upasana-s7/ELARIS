@@ -10,6 +10,26 @@ def evaluate_opportunities(student_request: str, opportunities: list[dict]) -> l
     if not opportunities:
         return []
 
+    # Send only fields needed for ranking and explanation. Keep original
+    # records intact and merge AI annotations back by exact source URL.
+    compact_records = []
+    for item in opportunities:
+        compact_records.append({
+            "title": item.get("title"),
+            "organization": item.get("organization"),
+            "opportunity_type": item.get("opportunity_type"),
+            "location": item.get("location"),
+            "work_mode": item.get("work_mode"),
+            "eligibility": item.get("eligibility"),
+            "skills": item.get("skills", []),
+            "compensation": item.get("compensation"),
+            "deadline": item.get("deadline"),
+            "source_url": item.get("source_url"),
+            "source_evidence": str(item.get("source_evidence") or "")[:2200],
+            "verification_status": item.get("verification_status"),
+            "unknowns": item.get("unknowns", []),
+        })
+
     prompt = f"""
 Evaluate each opportunity against the user's request and ELARIS's audience:
 college students, recent graduates, freshers and early-career professionals.
@@ -36,7 +56,7 @@ User request:
 {student_request}
 
 Opportunity records:
-{json.dumps(opportunities, ensure_ascii=False)}
+{json.dumps(compact_records, ensure_ascii=False)}
 """
     result = generate_json(prompt, "evaluating opportunities")
     if not isinstance(result, list):
