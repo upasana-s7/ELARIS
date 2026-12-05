@@ -19,7 +19,7 @@ def respond_to_user(message: str, profile: dict, history: list[dict]) -> dict:
         key: profile.get(key)
         for key in (
             "education", "institution", "degree", "graduation_year", "field",
-            "experience", "skills", "interests", "location", "work_mode", "target_role",
+            "experience", "skills", "skills_text", "career_goal", "interests", "location", "work_mode", "target_role",
         )
         if profile.get(key) not in (None, "", [], {})
     }
