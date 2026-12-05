@@ -12,7 +12,7 @@ from agent.groq_client import _get_client
 from config import GROQ_MODEL
 
 
-MAX_RESULTS = 7
+MAX_RESULTS = 4
 
 
 class GroqSearchError(RuntimeError):
@@ -56,7 +56,7 @@ Search the live web now. Prioritise official employer, university, research-lab 
 Job boards are acceptable only when the result is an individual opportunity listing, not a generic search page.
 
 USER REQUEST AND FILTERS:
-{query.strip()[:2200]}
+{query.strip()[:1200]}
 
 Return ONLY one valid JSON object with this shape:
 {{
@@ -76,7 +76,7 @@ Return ONLY one valid JSON object with this shape:
       "deadline": "published deadline or Unknown",
       "source_url": "exact absolute HTTP(S) URL of this individual listing",
       "application_url": "explicit application URL if published, otherwise same as source_url",
-      "source_evidence": "brief factual details visible in the searched source",
+      "source_evidence": "one short sentence of source-supported facts",
       "fit_score": null,
       "fit_reason": "one short explanation of why it matches the user's stated filters",
       "verification_status": "Browser search result; review original listing",
@@ -87,6 +87,7 @@ Return ONLY one valid JSON object with this shape:
 
 Rules:
 - Return at most {MAX_RESULTS} distinct opportunities.
+- Keep each listing concise; source_evidence must be at most 25 words.
 - Do not invent organisations, listings, URLs, eligibility, deadlines, stipend, duration or benefits.
 - Copy each source_url exactly from a page found during browser search. Never construct or guess a URL.
 - Exclude expired, closed, generic search pages, articles, hackathons, competitions, scholarships and senior jobs.
@@ -112,13 +113,22 @@ Rules:
             tools=[{"type": "browser_search"}],
             tool_choice="required",
             temperature=1,
-            max_completion_tokens=2800,
+            max_completion_tokens=1600,
+            reasoning_effort="low",
         )
         content = response.choices[0].message.content or ""
     except Exception as exc:
         message = str(exc).lower()
         if any(token in message for token in ("429", "rate_limit", "quota")):
-            raise GroqSearchError("Groq's search or token limit was reached. Wait briefly and try again.") from exc
+            if "tokens per minute" in message or "tpm" in message:
+                detail = "Groq's per-minute token budget was reached. ELARIS now uses a shorter search request; wait 10–15 seconds before retrying."
+            elif "requests per minute" in message or "rpm" in message:
+                detail = "Groq's request-per-minute limit was reached. Wait about one minute before retrying."
+            elif "tokens per day" in message or "tpd" in message or "requests per day" in message or "rpd" in message:
+                detail = "Groq's daily usage limit was reached. It will reset at the time shown in your Groq Console limits page."
+            else:
+                detail = "Groq reported a rate or usage limit. Wait briefly, then retry; check the Groq Console limits page if it continues."
+            raise GroqSearchError(detail) from exc
         if any(token in message for token in ("401", "unauthorized", "invalid_api_key")):
             raise GroqSearchError("Groq rejected the API key. Check the GROQ_API_KEY configuration.") from exc
         raise GroqSearchError(f"Live opportunity search failed ({type(exc).__name__}). Please retry.") from exc
