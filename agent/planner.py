@@ -32,7 +32,7 @@ Prefer official employer, institution or programme pages.
 User request:
 {user_request}
 """
-    plan = generate_json(prompt, "creating the research plan")
+    plan = generate_json(prompt, "creating the research plan", max_completion_tokens=650)
     if not isinstance(plan, dict):
         raise ValueError("Groq returned a research plan in an unexpected format.")
 
