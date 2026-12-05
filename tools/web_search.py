@@ -166,9 +166,16 @@ def search_opportunities(query: str) -> list[dict]:
     if not selected:
         return records
 
-    # Inspect only the strongest two candidates; overlap the network waits.
+    # Inspect only the strongest two candidates. Keep search snippets even if
+    # page extraction is rate-limited or temporarily unavailable.
+    def safe_scrape(url: str) -> tuple[str, str]:
+        try:
+            return _scrape(url)
+        except WebSearchError as exc:
+            return "", str(exc)
+
     with ThreadPoolExecutor(max_workers=min(MAX_PARALLEL_SCRAPES, len(selected))) as pool:
-        extracted = list(pool.map(lambda item: _scrape(item["source_url"]), selected))
+        extracted = list(pool.map(lambda item: safe_scrape(item["source_url"]), selected))
 
     for record, (evidence, status) in zip(selected, extracted):
         if evidence:
