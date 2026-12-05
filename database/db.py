@@ -1,16 +1,27 @@
-"""SQLite persistence for ELARIS profiles, approved opportunities and application progress."""
+"SQLite persistence for ELARIS profiles, approved opportunities and application progress."""
 
 import json
 import sqlite3
+from contextlib import contextmanager
+from collections.abc import Iterator
 
 from config import DATABASE_PATH
 from models.opportunity import normalize_opportunity
 
 
-def get_connection() -> sqlite3.Connection:
+@contextmanager
+def get_connection() -> Iterator[sqlite3.Connection]:
+    """Open a database connection and always close it after the transaction."""
     connection = sqlite3.connect(DATABASE_PATH)
     connection.row_factory = sqlite3.Row
-    return connection
+    try:
+        yield connection
+        connection.commit()
+    except BaseException:
+        connection.rollback()
+        raise
+    finally:
+        connection.close()
 
 
 def initialize_database() -> None:
@@ -139,7 +150,6 @@ def update_opportunity_tracking(opportunity_id: int, *, status: str,
             """,
             (status, application_date, interview_date, next_action, notes, resume_version, int(opportunity_id)),
         )
-
 
 
 def delete_opportunity(opportunity_id: int) -> bool:
