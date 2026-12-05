@@ -9,7 +9,7 @@ def analyze_readiness(profile: dict, opportunity: dict) -> dict:
         key: profile.get(key)
         for key in (
             "education", "institution", "degree", "graduation_year", "field",
-            "experience", "skills", "certifications", "projects", "interests",
+            "experience", "skills", "skills_text", "certifications", "career_goal", "projects", "interests",
             "location", "work_mode", "target_role",
         )
         if profile.get(key) not in (None, "", [], {})
