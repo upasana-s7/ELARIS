@@ -19,7 +19,7 @@ from database.db import (
 from agent.workflow import run_research
 from agent.readiness import analyze_readiness
 from agent.assistant import respond_to_user
-from tools.web_search import scrape_opportunity_url
+from agent.groq_search import extract_opportunity_url
 
 
 st.set_page_config(
@@ -182,11 +182,11 @@ def render_opportunity(item, key, show_save=False):
     with st.container(border=True):
         heading, score_col = st.columns([5, 1], vertical_alignment="center")
         with heading:
-            st.markdown(f'<div style="color:#817b95;font-size:.82rem;font-weight:650">{safe(item.get("organization"))} · {safe(item.get("opportunity_type"))}</div><div class="opportunity-title">{safe(item.get("title"), "Untitled opportunity")}</div>', unsafe_allow_html=True)
+            st.markdown(f'<div style="color:#6d7883;font-size:.82rem;font-weight:650">{safe(item.get("organization"))} · {safe(item.get("opportunity_type"))}</div><div class="opportunity-title">{safe(item.get("title"), "Untitled opportunity")}</div>', unsafe_allow_html=True)
         with score_col:
             score = item.get("fit_score")
             st.markdown(f'<div class="score-number">{safe(score, "—")}{"/100" if score is not None else ""}</div><div class="kicker">Search match</div>', unsafe_allow_html=True)
-        st.markdown(f'<div style="color:#817b95;font-size:.78rem;line-height:1.8">{safe(item.get("location"))} · {safe(item.get("work_mode"))} · {safe(item.get("duration"))} · {safe(item.get("compensation"))}</div>{chips}', unsafe_allow_html=True)
+        st.markdown(f'<div style="color:#6d7883;font-size:.78rem;line-height:1.8">{safe(item.get("location"))} · {safe(item.get("work_mode"))} · {safe(item.get("duration"))} · {safe(item.get("compensation"))}</div>{chips}', unsafe_allow_html=True)
         st.caption(f"Source status: {item.get('verification_status','Not verified')}")
         if item.get("fit_reason"): st.caption(item["fit_reason"])
         actions=st.columns([1,1] if show_save else [1])
@@ -325,7 +325,6 @@ if page == "Overview":
     else:
         st.caption("Your shortlist is empty for now. Save interesting roles from Discover and they will appear here.")
 
-# ---------- Discover ----------
 # ---------- Discover ----------
 elif page == "Discover":
     st.markdown('<div class="eyebrow">OPPORTUNITY DISCOVERY</div>', unsafe_allow_html=True)
@@ -654,7 +653,7 @@ elif page == "Readiness Studio":
             try:
                 with st.spinner("Reviewing opportunity requirements against your profile..."):
                     if source_mode=="Opportunity URL":
-                        opportunity=scrape_opportunity_url(opportunity_url.strip())
+                        opportunity=extract_opportunity_url(opportunity_url.strip())
                     elif source_mode=="Paste description":
                         opportunity={"title":"User-provided opportunity description","organization":"Not identified","source_url":"https://user-provided.invalid/opportunity-description","source_evidence":pasted_description.strip(),"verification_status":"User-provided description; original source not independently verified","unknowns":["Confirm the original organisation, current availability and application URL"]}
                     else:
