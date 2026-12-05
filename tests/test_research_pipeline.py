@@ -46,7 +46,7 @@ class EvaluatorTests(unittest.TestCase):
         self.assertEqual(len(result), 1)
         self.assertEqual(result[0]["fit_score"], 84)
         self.assertEqual(result[0]["source_url"], record["source_url"])
-        self.assertEqual(result[0]["source_evidence"], record["source_evidence"])
+        self.assertEqual(result[0]["source_evidence"], record["source_evidence"].strip())
         self.assertEqual(result[0]["verification_status"], record["verification_status"])
         args, kwargs = generate.call_args
         self.assertLessEqual(kwargs["max_completion_tokens"], 900)
