@@ -6,7 +6,23 @@ from agent.workflow import run_research
 
 def respond_to_user(message: str, profile: dict, history: list[dict]) -> dict:
     """Answer a chat turn or delegate a natural-language opportunity search."""
-    context = history[-8:] if isinstance(history, list) else []
+    context = history[-4:] if isinstance(history, list) else []
+    context = [
+        {
+            "role": str(item.get("role", "user"))[:20],
+            "content": str(item.get("content", ""))[:700],
+        }
+        for item in context
+        if isinstance(item, dict)
+    ]
+    profile_context = {
+        key: profile.get(key)
+        for key in (
+            "education", "institution", "degree", "graduation_year", "field",
+            "experience", "skills", "interests", "location", "work_mode", "target_role",
+        )
+        if profile.get(key) not in (None, "", [], {})
+    }
     prompt = f"""
 You are ELARIS AI, an assistant for college students, recent graduates,
 freshers and early-career professionals exploring internships, entry-level
@@ -26,15 +42,15 @@ application links. For general questions, be clear about uncertainty.
 The assistant is not a selection predictor and must not promise hiring outcomes.
 
 User profile context:
-{profile}
+{profile_context}
 
 Recent conversation:
 {context}
 
 User message:
-{message}
+{message[:1200]}
 """
-    decision = generate_json(prompt, "responding in ELARIS AI")
+    decision = generate_json(prompt, "responding in ELARIS AI", max_completion_tokens=650)
     if not isinstance(decision, dict):
         return {"reply": "I couldn't prepare a response just now. Please try again.", "opportunities": []}
 
