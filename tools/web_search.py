@@ -1,5 +1,6 @@
 """Olostep search and page-extraction adapter for ELARIS."""
 
+from concurrent.futures import ThreadPoolExecutor
 from urllib.parse import urlparse
 
 import requests
@@ -8,11 +9,12 @@ from config import OLOSTEP_API_KEY
 
 SEARCH_URL = "https://api.olostep.com/v1/searches"
 SCRAPE_URL = "https://api.olostep.com/v1/scrapes"
-SEARCH_TIMEOUT = 30
-SCRAPE_TIMEOUT = 45
+SEARCH_TIMEOUT = 20
+SCRAPE_TIMEOUT = 30
 MAX_RESULTS_PER_QUERY = 5
-MAX_SCRAPES_PER_QUERY = 3
-MAX_EVIDENCE_CHARS = 10000
+MAX_SCRAPES_PER_QUERY = 2
+MAX_PARALLEL_SCRAPES = 2
+MAX_EVIDENCE_CHARS = 5000
 
 
 class WebSearchError(RuntimeError):
@@ -38,14 +40,16 @@ def _valid_http_url(value: str) -> bool:
 def _request_error(response: requests.Response, action: str) -> WebSearchError:
     status = response.status_code
     if status in (401, 403):
-        message = "Olostep rejected the API key. Check OLOSTEP_API_KEY."
+        message = "Olostep rejected the API key. Confirm that this key is active in the Olostep dashboard."
     elif status in (402, 429):
         message = "Olostep credit limit or rate limit reached. Check your Olostep dashboard."
     elif status >= 500:
         message = "Olostep is temporarily unavailable. Please try again shortly."
     else:
         message = f"Olostep {action} failed (HTTP {status})."
-    return WebSearchError(message)
+    # Provider error text helps diagnose bad request formats without exposing credentials.
+    detail = " ".join((response.text or "").split())[:240]
+    return WebSearchError(f"{message} Provider response: {detail}" if detail else message)
 
 
 def _search(query: str) -> list[dict]:
@@ -53,7 +57,7 @@ def _search(query: str) -> list[dict]:
         response = requests.post(
             SEARCH_URL,
             headers=_headers(),
-            json={"query": query},
+            json={"query": query, "limit": MAX_RESULTS_PER_QUERY},
             timeout=SEARCH_TIMEOUT,
         )
     except requests.Timeout as exc:
@@ -84,6 +88,7 @@ def _search(query: str) -> list[dict]:
         seen_urls.add(url)
         results.append({
             "source_url": url,
+            "application_url": url,
             "title": (link.get("title") or "Unknown").strip(),
             "organization": "Unknown",
             "source_evidence": (link.get("description") or "")[:2000],
@@ -129,20 +134,50 @@ def _scrape(url: str) -> tuple[str, str]:
     return content[:MAX_EVIDENCE_CHARS], "Page content retrieved; claims still require review"
 
 
+def scrape_opportunity_url(url: str) -> dict:
+    """Extract a user-supplied opportunity page for Readiness Studio."""
+    if not _valid_http_url(url):
+        raise WebSearchError("Enter a complete HTTP(S) opportunity URL.")
+    evidence, status = _scrape(url.strip())
+    if not evidence:
+        raise WebSearchError(status)
+    return {
+        "title": "Opportunity from supplied URL",
+        "organization": "Not identified",
+        "source_url": url.strip(),
+        "source_evidence": evidence,
+        "verification_status": status,
+        "unknowns": ["Confirm eligibility, deadline, compensation and listing status on the original page"],
+    }
+
+
 def check_olostep_connection() -> str:
-    """Verify the Olostep key with one inexpensive search request (5 credits)."""
+    """Verify the Olostep key with one inexpensive search request."""
     results = _search("ELARIS API connection test: official Python documentation")
     return f"Connected successfully. Olostep returned {len(results)} search results."
 
 
 def search_opportunities(query: str) -> list[dict]:
-    """Search Olostep, inspect a small shortlist, and return source-grounded records."""
+    """Search Olostep and inspect the top source pages concurrently."""
     if not isinstance(query, str) or not query.strip():
         return []
     records = _search(query.strip())
+    selected = records[:MAX_SCRAPES_PER_QUERY]
+    if not selected:
+        return records
 
-    for record in records[:MAX_SCRAPES_PER_QUERY]:
-        evidence, status = _scrape(record["source_url"])
+    # Inspect only the strongest two candidates. Keep search snippets even if
+    # page extraction is rate-limited or temporarily unavailable.
+    def safe_scrape(url: str) -> tuple[str, str]:
+        try:
+            return _scrape(url)
+        except WebSearchError as exc:
+            return "", str(exc)
+
+    with ThreadPoolExecutor(max_workers=min(MAX_PARALLEL_SCRAPES, len(selected))) as pool:
+        extracted = list(pool.map(lambda item: safe_scrape(item["source_url"]), selected))
+
+    for record, (evidence, status) in zip(selected, extracted):
         if evidence:
             record["source_evidence"] = evidence
         record["verification_status"] = status
