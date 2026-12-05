@@ -27,7 +27,7 @@ st.set_page_config(
     page_title="ELARIS | Opportunity Discovery",
     page_icon="✦",
     layout="wide",
-    initial_sidebar_state="expanded",
+    initial_sidebar_state="collapsed",
 )
 initialize_database()
 
@@ -104,6 +104,31 @@ st.markdown(
     .job-chip{background:#f5e7df;color:#934b35}
     .score-number,.readiness-score{color:#a65338}
     @media(max-width:850px){.hero-grid{grid-template-columns:1fr;gap:20px}}@media(max-width:760px){section.main>div.block-container{padding:1rem .85rem 3rem}.topbar-promise{display:none}.brand-symbol{width:39px;height:39px}.brand-word{font-size:19px}.hero{padding:1.55rem 1.3rem;border-radius:21px}.hero-title{font-size:2.2rem}.st-key-workspace_nav{overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}.st-key-workspace_nav .stButton>button{padding:.48rem .7rem;font-size:.78rem}[data-testid="stMetric"]{min-height:88px;padding:12px}[data-testid="stMetricValue"]{font-size:1.5rem!important}}
+    
+    /* ELARIS approved top navigation and accessible selection states */
+    [data-testid="stSidebar"], [data-testid="collapsedControl"] { display:none !important; }
+    .topbar-divider { height:1px; background:#e5ded2; margin:8px 0 28px; }
+    .brand-lockup { display:flex; align-items:center; gap:11px; margin:0; }
+    .brand-symbol { background:#292820 !important; color:#f7f4ec !important; }
+    .brand-word { color:#292820 !important; }
+    .brand-caption { color:#8b6a59 !important; }
+    div[class*="st-key-nav_"] button { min-height:42px; border-radius:999px !important; padding:.45rem .7rem !important; font-size:.82rem !important; white-space:nowrap; }
+    div[class*="st-key-nav_"] button[kind="primary"] { background:#292820 !important; border-color:#292820 !important; color:#fff !important; }
+    div[class*="st-key-nav_"] button:not([kind="primary"]) { background:transparent !important; border-color:transparent !important; color:#514d43 !important; }
+    div[class*="st-key-nav_"] button:not([kind="primary"]):hover { background:#eee8dc !important; border-color:#d8cfc0 !important; color:#292820 !important; }
+    [data-baseweb="tag"] { background:#292820 !important; border:1px solid #292820 !important; }
+    [data-baseweb="tag"] *, [data-baseweb="tag"] span { color:#fff !important; fill:#fff !important; }
+    [role="option"][aria-selected="true"], li[aria-selected="true"] { background:#292820 !important; color:#fff !important; }
+    [role="option"][aria-selected="true"] *, li[aria-selected="true"] * { color:#fff !important; }
+    [data-testid="stSelectbox"] [data-baseweb="select"] > div { color:#292820 !important; background:#fff !important; }
+    [data-testid="stMultiSelect"] [data-baseweb="select"] > div { background:#fff !important; }
+    [data-testid="stMultiSelect"] input, [data-testid="stSelectbox"] input { color:#292820 !important; }
+    [data-testid="stTextInput"] input, [data-testid="stTextArea"] textarea { color:#292820 !important; }
+    [data-testid="stTextInput"] input::placeholder, [data-testid="stTextArea"] textarea::placeholder { color:#918b80 !important; opacity:1 !important; }
+    @media(max-width:1050px) {
+      div[class*="st-key-nav_"] button { font-size:.72rem !important; padding:.35rem .4rem !important; }
+    }
+
     </style>
     """,
     unsafe_allow_html=True,
@@ -187,35 +212,47 @@ def render_opportunity(item, key, show_save=False):
 # ---------- Global workspace navigation ----------
 profile = current_profile()
 if "nav_target" in st.session_state:
-    target=st.session_state.pop("nav_target")
-    st.session_state["main_page"]=target if target in NAV or target in {"Opportunity details","Saved opportunities","Application tracker"} else st.session_state.get("main_page","Overview")
-current_page=st.session_state.get("main_page",st.session_state.get("main_nav","Overview"))
-legacy_opportunity_pages={"Saved opportunities","Application tracker"}
-if current_page not in NAV and current_page!="Opportunity details" and current_page not in legacy_opportunity_pages: current_page="Overview"
-active_nav="Discover" if current_page=="Opportunity details" else ("My Opportunities" if current_page in legacy_opportunity_pages else current_page)
-with st.sidebar:
-    st.markdown('<div class="brand-lockup"><div class="brand-symbol">✳</div><div><div class="brand-word">ELARIS</div><div class="brand-caption">OPPORTUNITIES WITH CLARITY</div></div></div>',unsafe_allow_html=True)
-    st.caption("Discover opportunities. Understand your match.")
-    st.markdown("---")
-    for nav_item,nav_icon in [
-        ("Overview","⌂"),("Discover","⌕"),("My Opportunities","▣"),
-        ("Readiness Studio","✳"),("ELARIS AI","✧"),("My Profile","◉")
-    ]:
-        if st.button(f"{nav_icon}   {nav_item}",key=f"nav_{nav_item}",type="primary" if active_nav==nav_item else "secondary",use_container_width=True):
-            st.session_state["main_page"]=nav_item;st.session_state["main_nav"]=nav_item;st.rerun()
-    st.markdown("---")
-    with st.expander("API setup & diagnostics"):
-        missing=missing_api_keys()
-        if missing: st.warning("Missing configuration: "+", ".join(missing))
-        st.caption(f"Groq model: {GROQ_MODEL}")
-        if st.button("Test Groq connection",use_container_width=True,disabled="GROQ_API_KEY" in missing):
-            try: st.success(check_groq_connection())
-            except Exception as exc: st.error(str(exc))
-        if st.button("Test Olostep connection",use_container_width=True,disabled="OLOSTEP_API_KEY" in missing):
+    target = st.session_state.pop("nav_target")
+    st.session_state["main_page"] = target if target in NAV or target in {"Opportunity details", "Saved opportunities", "Application tracker"} else st.session_state.get("main_page", "Overview")
+current_page = st.session_state.get("main_page", st.session_state.get("main_nav", "Overview"))
+legacy_opportunity_pages = {"Saved opportunities", "Application tracker"}
+if current_page not in NAV and current_page != "Opportunity details" and current_page not in legacy_opportunity_pages:
+    current_page = "Overview"
+active_nav = "Discover" if current_page == "Opportunity details" else ("My Opportunities" if current_page in legacy_opportunity_pages else current_page)
+
+brand_col, nav_col = st.columns([1.05, 4.95], vertical_alignment="center")
+with brand_col:
+    st.markdown('<div class="brand-lockup"><div class="brand-symbol">✳</div><div><div class="brand-word">ELARIS</div><div class="brand-caption">OPPORTUNITIES WITH CLARITY</div></div></div>', unsafe_allow_html=True)
+with nav_col:
+    nav_columns = st.columns([0.9, 0.85, 1.25, 1.2, 0.9, 0.85], gap="small")
+    for nav_column, nav_item in zip(nav_columns, NAV):
+        with nav_column:
+            if st.button(nav_item, key=f"nav_{nav_item}", type="primary" if active_nav == nav_item else "secondary", use_container_width=True):
+                st.session_state["main_page"] = nav_item
+                st.session_state["main_nav"] = nav_item
+                st.rerun()
+
+with st.expander("API setup & diagnostics", expanded=False):
+    missing = missing_api_keys()
+    if missing:
+        st.warning("Missing configuration: " + ", ".join(missing))
+    st.caption(f"Groq model: {GROQ_MODEL}")
+    diag_left, diag_right = st.columns(2)
+    with diag_left:
+        if st.button("Test Groq connection", use_container_width=True, disabled="GROQ_API_KEY" in missing):
+            try:
+                st.success(check_groq_connection())
+            except Exception as exc:
+                st.error(str(exc))
+    with diag_right:
+        if st.button("Test Olostep connection", use_container_width=True, disabled="OLOSTEP_API_KEY" in missing):
             st.caption("Uses one search request (5 credits).")
-            try: st.success(check_olostep_connection())
-            except Exception as exc: st.error(str(exc))
-page={"My Profile":"My profile"}.get(current_page,current_page)
+            try:
+                st.success(check_olostep_connection())
+            except Exception as exc:
+                st.error(str(exc))
+st.markdown('<div class="topbar-divider"></div>', unsafe_allow_html=True)
+page = {"My Profile": "My profile"}.get(current_page, current_page)
 
 saved_items = get_saved_opportunities()
 profile = current_profile()
@@ -247,72 +284,104 @@ if page == "Overview":
 
 # ---------- Discover ----------
 elif page == "Discover":
-    st.markdown('<div class="eyebrow">DISCOVER OPPORTUNITIES</div>',unsafe_allow_html=True)
+    st.markdown('<div class="eyebrow">DISCOVER OPPORTUNITIES</div>', unsafe_allow_html=True)
     st.title("Find a role that feels right.")
-    st.markdown('<div class="section-intro">Explore internships, entry-level jobs and student programmes. Narrow the field, then open a listing to review its requirements and AI match.</div>',unsafe_allow_html=True)
-    filter_col,results_col=st.columns([0.82,2.18],gap="large")
-    with filter_col:
-        with st.container(border=True):
+    st.markdown('<div class="section-intro">Explore internships, entry-level jobs and student programmes. Set the details that matter, then review real listings from their original sources.</div>', unsafe_allow_html=True)
+
+    with st.container(border=True):
+        filter_heading, filter_note = st.columns([1.5, 1], vertical_alignment="center")
+        with filter_heading:
             st.markdown("### Refine your search")
-            category=st.multiselect("Opportunity type",["Internship","Full-time job","Part-time job","Student programme","Research programme","Fellowship","Graduate trainee","Training programme"],default=["Internship"],key="discover_category")
-            country=st.selectbox("Country",["India","United States","United Kingdom","Canada","Australia","Singapore","Any country"],index=0,key="discover_country")
-            india_states=["Any state / UT","Andhra Pradesh","Arunachal Pradesh","Assam","Bihar","Chhattisgarh","Goa","Gujarat","Haryana","Himachal Pradesh","Jharkhand","Karnataka","Kerala","Madhya Pradesh","Maharashtra","Manipur","Meghalaya","Mizoram","Nagaland","Odisha","Punjab","Rajasthan","Sikkim","Tamil Nadu","Telangana","Tripura","Uttar Pradesh","Uttarakhand","West Bengal","Andaman and Nicobar Islands","Chandigarh","Dadra and Nagar Haveli and Daman and Diu","Delhi","Jammu and Kashmir","Ladakh","Lakshadweep","Puducherry","Other"]
-            state_options=india_states if country=="India" else ["Any state / region","Other / enter manually"]
-            state=st.selectbox("State / region",state_options,key="discover_state")
-            custom_state=st.text_input("Enter state / region",key="discover_custom_state",placeholder="Type a state or region") if state=="Other" or state=="Other / enter manually" else ""
-            cities_by_state={
-                "Karnataka":["Bengaluru","Mysuru","Mangaluru","Hubballi"],
-                "Maharashtra":["Mumbai","Pune","Nagpur","Nashik"],
-                "Tamil Nadu":["Chennai","Coimbatore","Madurai"],
-                "Telangana":["Hyderabad","Warangal"],
-                "Kerala":["Kochi","Thiruvananthapuram","Kozhikode"],
-                "Delhi":["New Delhi"],
-                "Gujarat":["Ahmedabad","Surat","Vadodara"],
-                "West Bengal":["Kolkata","Howrah"],
-                "Rajasthan":["Jaipur","Udaipur","Jodhpur"],
-                "Uttar Pradesh":["Noida","Lucknow","Kanpur"]
+        with filter_note:
+            st.caption("Start with a few filters. Add more only when you need them.")
+
+        row_one = st.columns(3, gap="large")
+        with row_one[0]:
+            category = st.multiselect("Opportunity type", ["Internship", "Full-time job", "Part-time job", "Student programme", "Research programme", "Fellowship", "Graduate trainee", "Training programme"], default=["Internship"], key="discover_category")
+        with row_one[1]:
+            country = st.selectbox("Country", ["India", "United States", "United Kingdom", "Canada", "Australia", "Singapore", "Any country"], index=0, key="discover_country")
+        with row_one[2]:
+            india_states = ["Any state / UT", "Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar", "Chhattisgarh", "Goa", "Gujarat", "Haryana", "Himachal Pradesh", "Jharkhand", "Karnataka", "Kerala", "Madhya Pradesh", "Maharashtra", "Manipur", "Meghalaya", "Mizoram", "Nagaland", "Odisha", "Punjab", "Rajasthan", "Sikkim", "Tamil Nadu", "Telangana", "Tripura", "Uttar Pradesh", "Uttarakhand", "West Bengal", "Andaman and Nicobar Islands", "Chandigarh", "Dadra and Nagar Haveli and Daman and Diu", "Delhi", "Jammu and Kashmir", "Ladakh", "Lakshadweep", "Puducherry", "Other"]
+            state_options = india_states if country == "India" else ["Any state / region", "Other / enter manually"]
+            state = st.selectbox("State / region", state_options, key="discover_state")
+
+        row_two = st.columns(3, gap="large")
+        with row_two[0]:
+            custom_state = st.text_input("Enter state / region", key="discover_custom_state", placeholder="Type a state or region") if state == "Other" or state == "Other / enter manually" else ""
+            cities_by_state = {
+                "Karnataka": ["Bengaluru", "Mysuru", "Mangaluru", "Hubballi"],
+                "Maharashtra": ["Mumbai", "Pune", "Nagpur", "Nashik"],
+                "Tamil Nadu": ["Chennai", "Coimbatore", "Madurai"],
+                "Telangana": ["Hyderabad", "Warangal"],
+                "Kerala": ["Kochi", "Thiruvananthapuram", "Kozhikode"],
+                "Delhi": ["New Delhi"],
+                "Gujarat": ["Ahmedabad", "Surat", "Vadodara"],
+                "West Bengal": ["Kolkata", "Howrah"],
+                "Rajasthan": ["Jaipur", "Udaipur", "Jodhpur"],
+                "Uttar Pradesh": ["Noida", "Lucknow", "Kanpur"],
             }
-            city_options=["Any city"]+cities_by_state.get(state,[]) + ["Other"] if country=="India" else ["Any city","Other / enter manually"]
-            city=st.selectbox("City",city_options,key="discover_city")
-            custom_city=st.text_input("Enter city",key="discover_custom_city",placeholder="Type a city") if city=="Other" or city=="Other / enter manually" else ""
-            experience=st.multiselect("Experience level",["No prior experience","Student","Fresher / Graduate","0–1 years","1–2 years","2–3 years"],default=["No prior experience","Student"],key="discover_experience")
-            work_mode=st.multiselect("Work mode",["Remote","Hybrid","On-site"],default=profile.get("work_mode",["Remote"]),key="discover_work_mode")
-            domain=st.multiselect("Domain",["Data Science","Data Analytics","AI / ML","Software Development","Web Development","Cybersecurity","Cloud","Business / Finance","Design","Research","Marketing","Other"],default=[],key="discover_domain")
-            compensation=st.selectbox("Compensation",["Any","Paid / stipend","Unpaid","Minimum stipend / salary"],key="discover_compensation")
-            minimum_pay=st.text_input("Minimum stipend / salary (optional)",placeholder="e.g. ₹5,000 per month",key="discover_min_pay")
-            duration=st.multiselect("Duration",["Less than 1 month","1–3 months","3–6 months","6–12 months","Ongoing / not specified"],default=[],key="discover_duration")
-            hours=st.selectbox("Working hours",["Any","Flexible","Part-time","Full-time","Under 20 hours / week","20–30 hours / week"],key="discover_hours")
-            eligibility=st.multiselect("Eligibility",["1st-year students","2nd-year students","3rd-year students","Final-year students","Recent graduates","Open to all"],default=[],key="discover_eligibility")
-            st.caption("Choose multiple options where available. Always confirm details with the original listing.")
-    with results_col:
-        st.markdown('<div class="eyebrow">OPPORTUNITY RESEARCH</div><div class="result-count">Build your search.</div>',unsafe_allow_html=True)
-        request=st.text_area("Additional requirements",value=st.session_state.get("last_request",""),height=105,placeholder="Tell us anything else: minimum stipend, certificate, LOR, flexible hours, eligibility details, preferred organisations...",key="discover_request")
-        search_clicked=st.button("✦  Search opportunities",type="primary",use_container_width=True)
-        st.caption("Research runs only when you search. Nothing is saved until you choose to save it.")
-        if search_clicked:
-            if missing_api_keys(): st.error("Search needs both Groq and Olostep API keys. Your saved listings remain available.")
-            else:
-                filter_context=f"Structured filters: opportunity_types={', '.join(category) or 'Any'}; country={country}; state={custom_state or state}; city={custom_city or city}; experience={', '.join(experience) or 'Any'}; work_mode={', '.join(work_mode) or 'Any'}; domains={', '.join(domain) or 'Any'}; compensation={compensation}; minimum_pay={minimum_pay or 'Any'}; duration={', '.join(duration) or 'Any'}; working_hours={hours}; eligibility={', '.join(eligibility) or 'Any'}; target_role={profile.get('target_role','Not specified')}; interests={', '.join(profile.get('interests',[])) or 'Not specified'}."
-                enriched=f"{filter_context}\nAdditional user requirements: {request.strip() or 'None supplied.'}\nRespect the structured filters. Exclude hackathons, general competitions, general scholarships and senior roles."
-                try:
-                    with st.spinner("Searching sources and reviewing opportunity details..."): result=run_research(enriched)
-                    st.session_state["last_result"]=result;st.session_state["last_request"]=request.strip();st.rerun()
-                except Exception as exc: st.error(f"Research could not be completed: {exc}")
-        result=st.session_state.get("last_result")
-        if result:
-            st.markdown("---")
-            result_items=result.get("opportunities",[])
-            sort_order=st.selectbox("Sort listings",["Best fit first","Deadline first","As found"],key="discover_sort")
-            if sort_order=="Best fit first": result_items=sorted(result_items,key=lambda x:x.get("fit_score") if isinstance(x.get("fit_score"),(int,float)) else -1,reverse=True)
-            elif sort_order=="Deadline first": result_items=sorted(result_items,key=lambda x:str(x.get("deadline") or "zzzz"))
-            st.markdown(f'<div class="result-count">{len(result_items)} <span style="font-size:1rem;font-weight:600;color:#827c98">opportunities found</span></div>',unsafe_allow_html=True)
-            st.caption("Unknown details are shown as unknown, not guessed. Review original sources before applying.")
-            with st.expander("Research activity"):
-                plan=result.get("plan",{});st.write(plan.get("summary","Search plan"))
-                for query in plan.get("search_queries",[]): st.markdown(f"- {query}")
-                for event in result.get("activity",[]): st.write("· "+str(event))
-            for idx,item in enumerate(result_items): render_opportunity(item,f"result_{idx}",show_save=True)
-            if not result_items: st.info("No matching listings were returned. Try broadening one or two filters.")
+            city_options = ["Any city"] + cities_by_state.get(state, []) + ["Other"] if country == "India" else ["Any city", "Other / enter manually"]
+            city = st.selectbox("City", city_options, key="discover_city")
+            custom_city = st.text_input("Enter city", key="discover_custom_city", placeholder="Type a city") if city == "Other" or city == "Other / enter manually" else ""
+        with row_two[1]:
+            experience = st.multiselect("Experience level", ["No prior experience", "Student", "Fresher / Graduate", "0–1 years", "1–2 years", "2–3 years"], default=["No prior experience", "Student"], key="discover_experience")
+        with row_two[2]:
+            work_mode = st.multiselect("Work mode", ["Remote", "Hybrid", "On-site"], default=profile.get("work_mode", ["Remote"]), key="discover_work_mode")
+
+        row_three = st.columns(3, gap="large")
+        with row_three[0]:
+            domain = st.multiselect("Domain", ["Data Science", "Data Analytics", "AI / ML", "Software Development", "Web Development", "Cybersecurity", "Cloud", "Business / Finance", "Design", "Research", "Marketing", "Other"], default=[], key="discover_domain")
+        with row_three[1]:
+            compensation = st.selectbox("Compensation", ["Any", "Paid / stipend", "Unpaid", "Minimum stipend / salary"], key="discover_compensation")
+            minimum_pay = st.text_input("Minimum stipend / salary", placeholder="Optional · e.g. ₹5,000 per month", key="discover_min_pay")
+        with row_three[2]:
+            duration = st.multiselect("Duration", ["Less than 1 month", "1–3 months", "3–6 months", "6–12 months", "Ongoing / not specified"], default=[], key="discover_duration")
+            hours = st.selectbox("Working hours", ["Any", "Flexible", "Part-time", "Full-time", "Under 20 hours / week", "20–30 hours / week"], key="discover_hours")
+
+        eligibility = st.multiselect("Eligibility", ["1st-year students", "2nd-year students", "3rd-year students", "Final-year students", "Recent graduates", "Open to all"], default=[], key="discover_eligibility")
+        request = st.text_area("Anything else we should consider?", value=st.session_state.get("last_request", ""), height=85, placeholder="Optional: certificate, LOR, flexible hours, preferred organisations, specific eligibility details...", key="discover_request")
+        st.caption("Filters alone are enough to search. Always confirm eligibility and deadlines on the original listing.")
+        search_col, _ = st.columns([1, 2.2])
+        with search_col:
+            search_clicked = st.button("✦  Search opportunities", type="primary", use_container_width=True)
+
+    if search_clicked:
+        if missing_api_keys():
+            st.error("Search needs both Groq and Olostep API keys. Your saved listings remain available.")
+        else:
+            filter_context = f"Structured filters: opportunity_types={', '.join(category) or 'Any'}; country={country}; state={custom_state or state}; city={custom_city or city}; experience={', '.join(experience) or 'Any'}; work_mode={', '.join(work_mode) or 'Any'}; domains={', '.join(domain) or 'Any'}; compensation={compensation}; minimum_pay={minimum_pay or 'Any'}; duration={', '.join(duration) or 'Any'}; working_hours={hours}; eligibility={', '.join(eligibility) or 'Any'}; target_role={profile.get('target_role', 'Not specified')}; interests={', '.join(profile.get('interests', [])) or 'Not specified'}."
+            enriched = f"{filter_context}\nAdditional user requirements: {request.strip() or 'None supplied.'}\nRespect the structured filters. Exclude hackathons, general competitions, general scholarships and senior roles."
+            try:
+                with st.spinner("Searching sources and reviewing opportunity details..."):
+                    result = run_research(enriched)
+                st.session_state["last_result"] = result
+                st.session_state["last_request"] = request.strip()
+                st.rerun()
+            except Exception as exc:
+                st.error(f"Research could not be completed: {exc}")
+
+    result = st.session_state.get("last_result")
+    if result:
+        st.markdown("---")
+        result_items = result.get("opportunities", [])
+        sort_order = st.selectbox("Sort listings", ["Best fit first", "Deadline first", "As found"], key="discover_sort")
+        if sort_order == "Best fit first":
+            result_items = sorted(result_items, key=lambda x: x.get("fit_score") if isinstance(x.get("fit_score"), (int, float)) else -1, reverse=True)
+        elif sort_order == "Deadline first":
+            result_items = sorted(result_items, key=lambda x: str(x.get("deadline") or "zzzz"))
+        st.markdown(f'<div class="result-count">{len(result_items)} <span style="font-size:1rem;font-weight:600;color:#827c98">opportunities found</span></div>', unsafe_allow_html=True)
+        st.caption("Unknown details are shown as unknown, not guessed. Review original sources before applying.")
+        with st.expander("Research activity"):
+            plan = result.get("plan", {})
+            st.write(plan.get("summary", "Search plan"))
+            for query in plan.get("search_queries", []):
+                st.markdown(f"- {query}")
+            for event in result.get("activity", []):
+                st.write("· " + str(event))
+        for idx, item in enumerate(result_items):
+            render_opportunity(item, f"result_{idx}", show_save=True)
+        if not result_items:
+            st.info("No matching listings were returned. Try broadening one or two filters.")
 
 # ---------- Opportunity details ----------
 elif page == "Opportunity details":
