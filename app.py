@@ -185,7 +185,10 @@ def render_opportunity(item, key, show_save=False):
             st.markdown(f'<div style="color:#6d7883;font-size:.82rem;font-weight:650">{safe(item.get("organization"))} · {safe(item.get("opportunity_type"))}</div><div class="opportunity-title">{safe(item.get("title"), "Untitled opportunity")}</div>', unsafe_allow_html=True)
         with score_col:
             score = item.get("fit_score")
-            st.markdown(f'<div class="score-number">{safe(score, "—")}{"/100" if score is not None else ""}</div><div class="kicker">Search match</div>', unsafe_allow_html=True)
+            if score is not None:
+                st.markdown(f'<div class="score-number">{safe(score)}/100</div><div class="kicker">Profile match</div>', unsafe_allow_html=True)
+            else:
+                st.markdown('<div class="kicker">LIVE LISTING</div>', unsafe_allow_html=True)
         st.markdown(f'<div style="color:#6d7883;font-size:.78rem;line-height:1.8">{safe(item.get("location"))} · {safe(item.get("work_mode"))} · {safe(item.get("duration"))} · {safe(item.get("compensation"))}</div>{chips}', unsafe_allow_html=True)
         st.caption(f"Source status: {item.get('verification_status','Not verified')}")
         if item.get("fit_reason"): st.caption(item["fit_reason"])
