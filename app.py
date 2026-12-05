@@ -129,7 +129,25 @@ st.markdown(
       div[class*="st-key-nav_"] button { font-size:.72rem !important; padding:.35rem .4rem !important; }
     }
 
-    </style>
+    
+    /* Neutralise leftover prototype styling so the whole product feels cohesive */
+    p, label, li { color:#514d43 !important; }
+    .section-intro { color:#716b61 !important; }
+    .eyebrow { color:#a65338 !important; }
+    h1,h2,h3 { color:#292820 !important; }
+    [data-testid="stMetric"] { background:#fffdfa !important; border:1px solid #e7e0d5 !important; box-shadow:0 5px 18px rgba(41,40,32,.045) !important; }
+    [data-testid="stMetricLabel"] { color:#777166 !important; }
+    [data-testid="stMetricValue"] { color:#292820 !important; }
+    [data-testid="stVerticalBlockBorderWrapper"] { background:#fffdfa !important; border-color:#e7e0d5 !important; box-shadow:0 5px 18px rgba(41,40,32,.045) !important; }
+    [data-testid="stTextInput"] input,[data-testid="stTextArea"] textarea,[data-testid="stSelectbox"]>div>div,[data-testid="stMultiSelect"]>div>div { border-color:#ddd5c8 !important; border-radius:10px !important; }
+    .opportunity-title,.result-count { color:#292820 !important; }
+    .score-number,.readiness-score { color:#a65338 !important; }
+    .readiness-panel { background:#fbf7ef !important; border-color:#e7ded0 !important; }
+    [data-testid="stExpander"] { border-color:#e7e0d5 !important; background:#fffdfa !important; }
+    .stButton>button:not([kind="primary"]),.stLinkButton>a { color:#39372f !important; border-color:#ddd5c8 !important; }
+    .stButton>button:not([kind="primary"]):hover,.stLinkButton>a:hover { color:#a65338 !important; border-color:#b95e3e !important; }
+
+</style>
     """,
     unsafe_allow_html=True,
 )
