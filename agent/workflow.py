@@ -49,11 +49,21 @@ def run_research(user_request: str) -> dict:
         activity.append("Used direct-search queries because the planner returned none")
 
     activity.append(f"Searching {len(queries)} targeted queries in parallel")
+    def safe_search(query: str):
+        try:
+            return search_opportunities(query), None
+        except Exception as exc:
+            return [], exc
+
     with ThreadPoolExecutor(max_workers=min(MAX_PARALLEL_SEARCHES, len(queries))) as pool:
-        query_results = list(pool.map(search_opportunities, queries))
+        search_outcomes = list(pool.map(safe_search, queries))
 
     raw_opportunities = []
-    for found in query_results:
+    search_errors = []
+    for found, error in search_outcomes:
+        if error:
+            search_errors.append(error)
+            activity.append(f"One source search failed ({type(error).__name__})")
         scraped = sum(
             1 for item in found
             if item.get("source_evidence")
@@ -73,6 +83,10 @@ def run_research(user_request: str) -> dict:
 
     records = list(unique.values())
     activity.append(f"Collected {len(records)} unique source records")
+    if not records and search_errors:
+        raise RuntimeError(
+            "Olostep could not complete any searches. " + str(search_errors[0])
+        ) from search_errors[0]
     if rejected_records:
         activity.append(f"Skipped {rejected_records} records without valid source URLs")
 
