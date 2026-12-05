@@ -130,24 +130,66 @@ st.markdown(
     }
 
     
-    /* Neutralise leftover prototype styling so the whole product feels cohesive */
-    p, label, li { color:#514d43 !important; }
-    .section-intro { color:#716b61 !important; }
-    .eyebrow { color:#a65338 !important; }
-    h1,h2,h3 { color:#292820 !important; }
+    /* ELARIS viewport, navigation and form polish */
+    [data-testid="stAppViewContainer"] .main .block-container,
+    section.main > div.block-container {
+      max-width:1500px !important; padding-top:.8rem !important; padding-bottom:2.25rem !important;
+    }
+    ::selection { background:#292820; color:#fffdfa; }
+    .stApp button { user-select:none; }
+    div[class*="st-key-nav_"] button {
+      min-height:40px !important; border-radius:999px !important; padding:.4rem .55rem !important;
+      font-size:.8rem !important; box-shadow:none !important; outline:none !important;
+    }
+    div[class*="st-key-nav_"] button[kind="primary"] {
+      background:#292820 !important; border-color:#292820 !important; color:#fffdfa !important;
+    }
+    div[class*="st-key-nav_"] button:not([kind="primary"]) {
+      background:transparent !important; border-color:transparent !important; color:#514d43 !important;
+    }
+    div[class*="st-key-nav_"] button:not([kind="primary"]):hover {
+      background:#eee8dc !important; color:#292820 !important;
+    }
+    div[class*="st-key-nav_"] button:focus,
+    div[class*="st-key-nav_"] button:focus-visible {
+      outline:2px solid #a65338 !important; outline-offset:2px !important; box-shadow:none !important;
+    }
+    [data-testid="stSidebar"], [data-testid="collapsedControl"] { display:none !important; }
+    [data-baseweb="tag"] { background:#292820 !important; border:1px solid #292820 !important; }
+    [data-baseweb="tag"] *, [data-baseweb="tag"] span { color:#fff !important; fill:#fff !important; }
+    [role="option"][aria-selected="true"], li[aria-selected="true"] { background:#292820 !important; color:#fff !important; }
+    [role="option"][aria-selected="true"] *, li[aria-selected="true"] * { color:#fff !important; }
+    [data-testid="stSelectbox"] [data-baseweb="select"] > div,
+    [data-testid="stMultiSelect"] [data-baseweb="select"] > div { background:#fffdfa !important; }
+    [data-testid="stTextInput"] input, [data-testid="stTextArea"] textarea,
+    [data-testid="stSelectbox"] input, [data-testid="stMultiSelect"] input { color:#292820 !important; }
+    [data-testid="stTextInput"] input::placeholder,
+    [data-testid="stTextArea"] textarea::placeholder { color:#918b80 !important; opacity:1 !important; }
     [data-testid="stMetric"] { background:#fffdfa !important; border:1px solid #e7e0d5 !important; box-shadow:0 5px 18px rgba(41,40,32,.045) !important; }
     [data-testid="stMetricLabel"] { color:#777166 !important; }
     [data-testid="stMetricValue"] { color:#292820 !important; }
     [data-testid="stVerticalBlockBorderWrapper"] { background:#fffdfa !important; border-color:#e7e0d5 !important; box-shadow:0 5px 18px rgba(41,40,32,.045) !important; }
-    [data-testid="stTextInput"] input,[data-testid="stTextArea"] textarea,[data-testid="stSelectbox"]>div>div,[data-testid="stMultiSelect"]>div>div { border-color:#ddd5c8 !important; border-radius:10px !important; }
-    .opportunity-title,.result-count { color:#292820 !important; }
+    .section-intro { color:#716b61 !important; }
+    .eyebrow { color:#a65338 !important; }
+    .opportunity-title,.result-count,h1,h2,h3 { color:#292820 !important; }
     .score-number,.readiness-score { color:#a65338 !important; }
+    .job-chip { background:#f5e7df !important; color:#934b35 !important; }
     .readiness-panel { background:#fbf7ef !important; border-color:#e7ded0 !important; }
     [data-testid="stExpander"] { border-color:#e7e0d5 !important; background:#fffdfa !important; }
     .stButton>button:not([kind="primary"]),.stLinkButton>a { color:#39372f !important; border-color:#ddd5c8 !important; }
     .stButton>button:not([kind="primary"]):hover,.stLinkButton>a:hover { color:#a65338 !important; border-color:#b95e3e !important; }
-
-</style>
+    @media(max-width:1050px) {
+      div[class*="st-key-nav_"] button { font-size:.72rem !important; padding:.35rem .4rem !important; }
+    }
+    @media(max-width:760px) {
+      [data-testid="stAppViewContainer"] .main .block-container { padding:.65rem .85rem 2rem !important; }
+      .topbar-promise { display:none; }
+      .st-key-workspace_nav { overflow-x:auto; flex-wrap:nowrap; scrollbar-width:none; }
+      .st-key-workspace_nav .stButton>button { padding:.48rem .7rem; font-size:.78rem; }
+      .hero { padding:1.55rem 1.3rem; border-radius:21px; }
+      .hero-title { font-size:2.2rem; }
+    }
+    </style>
     """,
     unsafe_allow_html=True,
 )
@@ -370,7 +412,7 @@ elif page == "Discover":
             filter_context = f"Structured filters: opportunity_types={', '.join(category) or 'Any'}; country={country}; state={custom_state or state}; city={custom_city or city}; experience={', '.join(experience) or 'Any'}; work_mode={', '.join(work_mode) or 'Any'}; domains={', '.join(domain) or 'Any'}; compensation={compensation}; minimum_pay={minimum_pay or 'Any'}; duration={', '.join(duration) or 'Any'}; working_hours={hours}; eligibility={', '.join(eligibility) or 'Any'}; target_role={profile.get('target_role', 'Not specified')}; interests={', '.join(profile.get('interests', [])) or 'Not specified'}."
             enriched = f"{filter_context}\nAdditional user requirements: {request.strip() or 'None supplied.'}\nRespect the structured filters. Exclude hackathons, general competitions, general scholarships and senior roles."
             try:
-                with st.spinner("Searching sources and reviewing opportunity details..."):
+                with st.spinner("Finding live listings, checking source pages and preparing a concise AI match review..."):
                     result = run_research(enriched)
                 st.session_state["last_result"] = result
                 st.session_state["last_request"] = request.strip()
