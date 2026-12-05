@@ -5,6 +5,28 @@ from agent.groq_client import generate_json
 
 def analyze_readiness(profile: dict, opportunity: dict) -> dict:
     """Compare a user's supplied profile with a source-grounded opportunity."""
+    compact_profile = {
+        key: profile.get(key)
+        for key in (
+            "education", "institution", "degree", "graduation_year", "field",
+            "experience", "skills", "certifications", "projects", "interests",
+            "location", "work_mode", "target_role",
+        )
+        if profile.get(key) not in (None, "", [], {})
+    }
+    compact_opportunity = {
+        key: opportunity.get(key)
+        for key in (
+            "title", "organization", "opportunity_type", "location", "work_mode",
+            "eligibility", "skills", "compensation", "duration", "responsibilities",
+            "benefits", "deadline", "source_url", "verification_status",
+        )
+        if opportunity.get(key) not in (None, "", [], {})
+    }
+    compact_opportunity["source_evidence"] = str(
+        opportunity.get("source_evidence") or ""
+    )[:1500]
+
     prompt = f"""
 You are ELARIS's opportunity-readiness analyst.
 
@@ -39,12 +61,12 @@ Return one JSON object with exactly these fields:
 }}
 
 User profile:
-{profile}
+{compact_profile}
 
 Opportunity details:
-{opportunity}
+{compact_opportunity}
 """
-    result = generate_json(prompt, "analysing opportunity readiness")
+    result = generate_json(prompt, "analysing opportunity readiness", max_completion_tokens=1200)
     if not isinstance(result, dict):
         raise ValueError("Groq returned an unexpected readiness assessment.")
 
