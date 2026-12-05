@@ -144,3 +144,23 @@ Rules:
             break
 
     return list(unique.values())
+
+
+def extract_opportunity_url(url):
+    """Use Groq Browser Search to inspect a user-supplied opportunity URL."""
+    if not _valid_url(url):
+        raise GroqSearchError("Enter a complete HTTP(S) opportunity URL.")
+    requested = url.strip().rstrip("/")
+    results = search_opportunities(
+        f"Inspect this exact opportunity listing URL: {requested}. "
+        "Return details only from this specific page, not other opportunities."
+    )
+    for item in results:
+        candidate = item.get("source_url", "").strip().rstrip("/")
+        if candidate == requested:
+            item["verification_status"] = "Groq Browser Search inspected the supplied URL; confirm details on the original page"
+            return item
+    raise GroqSearchError(
+        "Groq Browser Search could not retrieve structured details for that exact URL. "
+        "Paste the opportunity description instead."
+    )
