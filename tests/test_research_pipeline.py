@@ -91,7 +91,7 @@ class WorkflowTests(unittest.TestCase):
             "constraints": [],
         }
 
-        with self.assertRaisesRegex(RuntimeError, "Olostep could not complete any searches"):
+        with self.assertRaisesRegex(RuntimeError, "provider failure"):
             run_research("internships")
 
 
