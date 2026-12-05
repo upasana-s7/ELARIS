@@ -11,7 +11,7 @@ from agent.groq_search import _parse_payload, search_opportunities, GroqSearchEr
 class GroqSearchParsingTests(unittest.TestCase):
     def test_parses_json_wrapped_in_markdown_fence(self):
         fence = chr(96) * 3
-        payload = _parse_payload(fence + 'json\\n{"opportunities": []}\\n' + fence)
+        payload = _parse_payload(fence + 'json\n{"opportunities": []}\n' + fence)
         self.assertEqual(payload, {"opportunities": []})
 
     def test_rejects_unstructured_response(self):
