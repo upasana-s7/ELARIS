@@ -26,10 +26,5 @@ DATABASE_PATH = _setting("DATABASE_PATH", "elaris.db")
 
 
 def missing_api_keys() -> list[str]:
-    """Return the names of API keys that have not been configured."""
-    missing = []
-    if not GROQ_API_KEY:
-        missing.append("GROQ_API_KEY")
-    if not OLOSTEP_API_KEY:
-        missing.append("OLOSTEP_API_KEY")
-    return missing
+    """Only Groq is required; Olostep is retained as an optional legacy integration."""
+    return ["GROQ_API_KEY"] if not GROQ_API_KEY else []
