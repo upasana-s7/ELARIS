@@ -3,14 +3,14 @@
 import json
 import unittest
 from types import SimpleNamespace
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from agent.groq_search import _parse_payload, search_opportunities, GroqSearchError
 
 
 class GroqSearchParsingTests(unittest.TestCase):
     def test_parses_json_wrapped_in_markdown_fence(self):
-        payload = _parse_payload('\\`\\`\\`json\n{"opportunities": []}\n\\`\\`\\`')
+        payload = _parse_payload('\\`\\`\\`json\\n{"opportunities": []}\\n\\`\\`\\`')
         self.assertEqual(payload, {"opportunities": []})
 
     def test_rejects_unstructured_response(self):
@@ -28,7 +28,8 @@ class GroqSearchWorkflowTests(unittest.TestCase):
         ]
         message = SimpleNamespace(content=json.dumps({"opportunities": records}))
         response = SimpleNamespace(choices=[SimpleNamespace(message=message)])
-        client = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=lambda **kwargs: response)))
+        create = Mock(return_value=response)
+        client = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=create)))
         get_client.return_value = client
 
         result = search_opportunities("Data analyst internships in India")
@@ -37,8 +38,8 @@ class GroqSearchWorkflowTests(unittest.TestCase):
         self.assertEqual(result[0]["source_url"], "https://example.org/role")
         self.assertEqual(result[0]["application_url"], "https://example.org/role")
         self.assertIn("Groq Browser Search", result[0]["verification_status"])
-        kwargs = client.chat.completions.create
-        self.assertTrue(callable(kwargs))
+        self.assertEqual(create.call_args.kwargs["tools"], [{"type": "browser_search"}])
+        self.assertEqual(create.call_args.kwargs["tool_choice"], "required")
 
 
 if __name__ == "__main__":
